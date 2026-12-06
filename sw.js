@@ -1,4 +1,4 @@
-const CACHE = 'us-v14';
+const CACHE = 'us-v15';
 // Where the app lives, worked out from this file's own address instead of being typed in:
 //   https://you.github.io/Tether/sw.js  ->  BASE = '/Tether'   (a project page)
 //   https://tether.example.com/sw.js    ->  BASE = ''          (the site root, e.g. a custom domain)
@@ -16,10 +16,21 @@ function appUrl(u) {
     return `${self.location.origin}${BASE}/${page}${x.search}${x.hash}`;
   } catch (e) { return `${BASE}/`; }
 }
-const ASSETS = [`${BASE}/`, `${BASE}/index.html`, `${BASE}/manifest.json`, `${BASE}/games.css`, `${BASE}/games-ui.js`, `${BASE}/games-live.js`, `${BASE}/tether-pages.js`, `${BASE}/tether-intro.js`];
+const ASSETS = [`${BASE}/`, `${BASE}/index.html`, `${BASE}/manifest.json`, `${BASE}/icon.png`, `${BASE}/games.css`, `${BASE}/games-ui.js`, `${BASE}/games-live.js`, `${BASE}/tether-pages.js`, `${BASE}/tether-intro.js`, `${BASE}/pages.json`];
+
+// Third-party files the app needs at start-up. They are kept on the phone too, so opening the app
+// never waits on the network for them (these hosts all allow CORS, so the copies are normal, small, cacheable responses).
+const CDN_HOSTS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+const CDN_ASSETS = [
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js',
+  'https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Geist:wght@300;400;500;600&display=swap',
+];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS).catch(()=>{})));
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all([
+    ...ASSETS.map(a => c.add(a).catch(() => {})),                     // one missing file never blocks the rest
+    ...CDN_ASSETS.map(u => fetch(u, { mode: 'cors', credentials: 'omit' }).then(r => r.ok && c.put(u, r)).catch(() => {})),
+  ])));
   self.skipWaiting();
 });
 
@@ -92,18 +103,58 @@ self.addEventListener('fetch', e => {
   // Live API traffic goes straight to the network, untouched by the cache.
   if(isLiveApi(url)) return;
 
-  // Everything else (app shell, game pages, scripts, fonts) is network-first,
-  // with the cache as an offline fallback. Only good responses are stored.
-  e.respondWith(
-    fetch(e.request).then(res => {
-      if(res && (res.ok || res.type === 'opaque')){
-        const clone = res.clone();
-        caches.open(CACHE).then(c => c.put(e.request, clone));
+  // Anything that isn't our own site or one of the CDN hosts above (link-preview proxy, GitHub API...) goes straight through.
+  if(url.origin !== self.location.origin && !CDN_HOSTS.includes(url.hostname)) return;
+
+  // A request that explicitly asks for fresh data (like the games list) is network-first, cache as the offline fallback.
+  if(e.request.cache === 'no-cache' || e.request.cache === 'no-store' || e.request.cache === 'reload'){
+    e.respondWith(
+      fetch(e.request).then(res => {
+        if(res && res.ok && res.type !== 'opaque'){ const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+        return res;
+      }).catch(() => caches.match(e.request))
+    );
+    return;
+  }
+
+  // Everything else (app shell, game pages, scripts, fonts) is served from the phone first, then refreshed quietly
+  // in the background ("stale-while-revalidate"). Opening the app never waits on the network, and the next open
+  // already has the newest copy.
+  e.respondWith(shellFetch(e));
+});
+
+// Pages are stored once per address, ignoring ?ring=1 style queries, so a ring link still finds the cached page.
+function cacheKey(req){
+  if(req.mode !== 'navigate') return req;
+  const u = new URL(req.url);
+  return new Request(u.origin + u.pathname);
+}
+const tag = r => r.headers.get('etag') || r.headers.get('last-modified') || r.headers.get('content-length') || '';
+async function tellPages(msg){
+  const list = await clients.matchAll({ type:'window', includeUncontrolled:true });
+  list.forEach(c => c.postMessage(msg));
+}
+async function shellFetch(e){
+  const req = e.request, url = new URL(req.url);
+  const cache = await caches.open(CACHE);
+  const key = cacheKey(req);
+  const cached = await cache.match(key);
+  const isCdn = CDN_HOSTS.includes(url.hostname);
+
+  const refresh = (isCdn ? fetch(req.url, { mode:'cors', credentials:'omit' }).catch(() => fetch(req)) : fetch(req))
+    .then(res => {
+      if(res && (res.ok || res.type === 'opaque') && !res.redirected){
+        // a changed main page means a new version was published: let the open page know
+        if(cached && req.mode === 'navigate' && tag(cached) && tag(res) && tag(cached) !== tag(res)) tellPages({ type:'NEW_VERSION' });
+        cache.put(key, res.clone());
       }
       return res;
-    }).catch(() => caches.match(e.request))
-  );
-});
+    })
+    .catch(() => null);
+
+  if(cached){ e.waitUntil(refresh); return cached; }      // instant, from the phone
+  return (await refresh) || Response.error();             // first ever visit: network
+}
 
 // ── WEB PUSH ──
 self.addEventListener('push', e => {

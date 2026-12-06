@@ -4,12 +4,13 @@
 
 # Tether
 
-**A private, two-person messaging app — built entirely from scratch**
+**A private, two-person messaging app, games room and photo booth, built from scratch**
 
 [![Live](https://img.shields.io/badge/live-satyam--64136.github.io%2FTether-b86070?style=flat-square&logo=github)](https://satyam-64136.github.io/Tether/)
 [![PWA](https://img.shields.io/badge/PWA-installable-5e9af0?style=flat-square)](https://satyam-64136.github.io/Tether/)
 [![Stack](https://img.shields.io/badge/stack-vanilla%20JS%20%2B%20Supabase-6ebd8a?style=flat-square)]()
 [![Zero deps](https://img.shields.io/badge/frontend%20deps-zero-c4a468?style=flat-square)]()
+[![Docs](https://img.shields.io/badge/docs-architecture%20%26%20flowcharts-c4a468?style=flat-square)](docs/README.md)
 
 </div>
 
@@ -17,247 +18,262 @@
 
 ## What is this?
 
-**Tether** is a real-time private messaging PWA built for exactly two people. No accounts. No app store. No third-party SDKs in the frontend. Just a single HTML file, a Supabase backend, and a service worker — delivering a native app experience entirely through the browser.
+**Tether** ("us.") is a real-time private PWA built for exactly two people. There is no sign-up and no app store, and there are no third-party SDKs in the frontend. It is plain HTML, CSS and JavaScript, a Supabase backend, and a service worker, and together they give a native-app experience from the browser.
 
-Open the link, tap "Add to Home Screen", and it installs as a full-screen app with true Web Push notifications, voice messages, video sharing, link previews, and realtime sync — indistinguishable from a native app.
+Open the link, tap **Add to Home Screen**, and it installs as a full-screen app with true Web Push notifications, voice notes, photos and video, view-once photos, a shared photo booth, six two-player games and realtime sync.
 
-> Built solo as a personal project. Every feature was designed, engineered, and debugged from scratch.
+> Built solo as a personal project. Every feature was designed, engineered and debugged from scratch.
 
+**New here?** Start with the [documentation hub](docs/README.md). It has the architecture, every flow as a flowchart or sequence diagram, the data model, and the performance design.
 
 ---
 
 ## Features
 
-### Messaging
-- **Real-time chat** via Supabase Realtime — zero polling, instant delivery
-- **Image & video sharing** — send photos and videos, tap to view fullscreen
-- **Voice messages** — hold mic button to record, waveform visualizer, tap to play/stop
-- **Link previews** — auto-detects URLs, fetches OG title + image via proxy
-- **Swipe to reply** — right swipe on any bubble, reply bar mirrors WhatsApp UX
-- **Swipe for options** — left swipe opens action menu for that message
-- **Edit messages** — long-press → Edit, amber edit bar, updates in Supabase with "edited" label
-- **Emoji reactions** — WhatsApp-style reaction pill with 5 recent emojis + "+" to open native emoji keyboard; reactions toggle on/off, yours highlighted in accent color
-- **Soft delete** — shows "this message was deleted" rather than removing the bubble
-- **Copy message** — one tap from context menu
-- **Multiline input** — Enter adds a newline, send only via the send button
+### Chat and media
+- **Real-time chat** over Supabase Realtime. No polling in the foreground.
+- **Photos and video**, including **multi-photo bundles** sent together as one album, a **lightbox** (pinch zoom, double-tap zoom, pan, swipe through the album, download) and a **media gallery** of everything shared.
+- **View-once photos**. The photo is opened through a server function and cannot be opened again.
+- **Photo editor**: crop, draw and add text, all baked onto a canvas before sending.
+- **Voice messages**: hold to record, live waveform, tap to play or stop, tap or drag the waveform to seek. **Audio files** can be sent too.
+- **Optimistic sending**: the message appears instantly, shows real upload progress, and offers retry if it fails.
+- **Link previews**: URLs are detected and an Open Graph title and image are fetched.
+- **Reply, edit, react, copy and delete**: swipe right to reply, swipe left or long-press for actions, emoji reactions (toggle on and off, plus the native emoji keyboard), edit with an "edited" label, soft delete, long-press multi-select.
+- **Double-tap heart** on a message.
+- **Read receipts that are honest**: a message turns "seen" only once it has actually scrolled into view while the app is in the foreground.
+- **Instant open**: recent messages are cached in IndexedDB and shown immediately while the app syncs. Older history loads 25 at a time as you scroll up, without the view jumping.
+- **Save to gallery** for any photo, video or audio.
 
-### UX
-- **Read receipts** — ✓ sent → ✓✓ delivered → gold ✓✓ seen
-- **Typing indicator** — live, disappears after 2 seconds of inactivity
-- **Online / Last seen** — updates every 30s, stale-detection after 45s (survives phone kill/crash)
-- **Long-press multi-select** — hold any bubble to enter select mode, bulk delete, only your own messages
-- **Scroll pagination** — loads last 25 messages on boot, fetches older pages as you scroll up without losing position
-- **Scroll-to-bottom button** — floating pill appears when scrolled more than 300px from bottom
-- **10 themes** — Dusty Rose (default), Midnight, Soft Violet, Rose Pink, Navy Blue, Classic Dark, Sage Green, Aurora, Soft Lavender, Warm Peach — synced across both devices in real time
-- **Custom wallpaper** — upload once, syncs to both phones via Supabase storage automatically
-- **Install prompt** — smart install button in menu with native Chrome install dialog; iOS manual instructions shown on Safari
+### Together
+- **IMY ring**: one button rings the other phone, with a loud alarm and a push notification that opens the app straight into the ring screen.
+- **Presence**: online or last seen, plus a live typing indicator.
+- **10 themes** (Dusty Rose, Midnight, Soft Violet, Rose Pink, Navy Blue, Classic Dark, Sage Green, Aurora, Soft Lavender, Warm Peach), synced to both phones. The status bar colour follows the theme.
+- **Shared wallpaper**: upload once and both phones update.
+
+### Games and Photo Booth
+Every page opens on top of the chat in a slide-up sheet, so the chat never unloads or reconnects. Game moves go through server-side functions, not straight into tables (see [Games and pages](docs/GAMES-AND-PAGES.md)).
+
+| | |
+|---|---|
+| **Scribble** | Draw it, guess it |
+| **WildGuess** | Guess each other's animal with questions and answers |
+| **Who Am I To You** | Clues and guesses |
+| **Tic Tac Toe** | Three in a row, played as a series |
+| **Dots & Boxes** | Close the boxes |
+| **Bingo** | Pick your numbers, race to 5 lines |
+| **Photo Booth** | 15 film looks, 15 live WebGL lenses, 6 animated overlays, solo or couple mode, collage layouts, send straight to the chat |
+
+New pages need no `index.html` edit. Add a few `<meta name="tether:...">` tags to a new `.html` file and it appears in the menu automatically.
+
+### Privacy and security
+- **PIN lock**. A 4-digit PIN is checked on the server (`verify_pin`), with attempt limiting that answers "too many tries".
+- **One device at a time**. Logging in on a new phone locks the older one out in real time.
+- **Anonymous Supabase Auth** per device. A `sessions` table links each device to Satyam or Snks, and the database permissions use it, for example to allow a message from the Photo Booth only as yourself.
+- **Live API traffic is never cached** by the service worker, so a stale copy can never roll a game back.
+- **No third-party SDKs** in the frontend other than Supabase JS.
 
 ### Notifications
-- **True Web Push** — uses VAPID + `PushManager` API; notifications arrive even when the app is fully closed and the browser is not running, via Supabase Edge Function as the push relay
-- **No duplicate notifications** — all notifications route through the SW only; `new Notification()` fallback removed; SW checks `visibilityState` before firing
-- **No stale notifications** — watermark timestamp only ever moves forward; SW skips messages sent before the user's last active timestamp
-- **SW background polling** — 25s fallback polling as a safety net on top of Web Push
+- **True Web Push** (VAPID). A Supabase Edge Function sends the push, so notifications arrive even when the app is fully closed.
+- **No duplicates**: everything goes through the service worker, which stays quiet if the app is already visible.
+- **Ring pushes** open the app with `?ring=1` and ring on load.
+- **User-initiated only**: the app never asks for notification permission on its own.
 
-### Technical
-- **Device-locked identity** — `localStorage` binding, no login, no passwords, one-time setup
-- **Auto-updates** — SW network-first strategy detects new GitHub Pages deploys silently; neither user ever manually refreshes
-- **Reconnect without flicker** — on Realtime channel drop, fetches only missed messages (`catchupMsgs`) — no full re-render, no flash
-- **Keyboard-aware layout** — `visualViewport` resize listener repositions header, messages, and input when the soft keyboard opens; header is `position:fixed` and never disappears
-- **Theme-aware status bar** — `<meta theme-color>` + `apple-mobile-web-app-status-bar-style` updated dynamically on every theme switch
-- **True fullscreen** — `viewport-fit=cover` + `black-translucent` on iOS; `position:fixed` body prevents browser chrome leaking
-- **Performance-optimised** — GPU compositing (`will-change: transform`) on animated elements; `backdrop-filter` stripped on ≤360px screens; `prefers-reduced-motion` respected; scroll area uses `-webkit-overflow-scrolling: touch`
+### The opening animation
+The app opens with a living **ASCII portrait**. A cut-out photo is drawn from text characters that decode into view from the face outward, then breathe, with drifting hair that ripples under a finger. It adapts to the phone:
+
+- Phones with about 2 GB of memory or less get a **lightest mode**: the portrait is drawn once and the graphics chip does all the animation, with no per-frame JavaScript.
+- Mid-range and modern phones get richer versions and step down on their own if frames run slow.
+- It always plays from the start and always fades out only once the app is ready.
+
+See [Performance and offline](docs/PERFORMANCE.md).
+
+### Fast and offline-friendly
+- **App shell served from the phone first** (stale-while-revalidate): opening the app never waits on the network. The next open already has the newest version, and the open app switches to it quietly the next time it goes to the background.
+- Supabase JS and the web fonts are kept on the phone too.
+- **Chat media is cache-first** and never re-downloaded, capped at 300 files so it cannot fill the phone.
+- Manual **storage cleanup** shows what it found and asks before deleting anything.
+
+### Technical details
+- **Keyboard-aware layout**: a `visualViewport` listener repositions the header, messages and input when the keyboard opens, using batched reads then writes inside `requestAnimationFrame`.
+- **Realtime guard**: each channel carries a generation token, so replacing a channel on purpose is never mistaken for a dropped connection. Real drops retry with backoff, and reconnects fetch only the missed messages with no flicker.
+- **True fullscreen**: `viewport-fit=cover`, `black-translucent` on iOS, fixed body.
+- **Performance**: GPU compositing on animated elements, `backdrop-filter` stripped on very small screens, `prefers-reduced-motion` respected everywhere.
 
 ---
 
-## Tech Stack
+## Architecture at a glance
+
+```mermaid
+flowchart LR
+  subgraph Phones["Two phones, installed as a PWA"]
+    PA["Satyam's phone"]
+    PB["Snks's phone"]
+  end
+  GH["GitHub Pages<br/>static files"]
+  subgraph SB["Supabase"]
+    AUTH["Auth<br/>anonymous"]
+    DB[("Postgres<br/>tables and RPC")]
+    RT["Realtime"]
+    ST[("Storage<br/>images bucket")]
+    EF["Edge Function<br/>send-push"]
+  end
+  PUSH["Browser push service"]
+
+  GH -->|"HTML, JS, CSS"| PA
+  GH -->|"HTML, JS, CSS"| PB
+  PA <-->|"queries, RPC"| DB
+  PB <-->|"queries, RPC"| DB
+  DB --> RT
+  RT -->|"live changes"| PA
+  RT -->|"live changes"| PB
+  PA -->|"uploads"| ST
+  PB -->|"uploads"| ST
+  DB -->|"new message"| EF
+  EF -->|"VAPID push"| PUSH
+  PUSH -->|"wakes the service worker"| PA
+  PUSH -->|"wakes the service worker"| PB
+  PA --- AUTH
+  PB --- AUTH
+```
+
+The full set of diagrams is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/FLOWS.md](docs/FLOWS.md).
+
+---
+
+## Documentation
+
+| Document | What is in it |
+|---|---|
+| [docs/README.md](docs/README.md) | Index and reading order |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System context, module map, security model, deployment, code composition |
+| [docs/FLOWS.md](docs/FLOWS.md) | Launch, login, sending, realtime, push, ring, view-once, voice, caching as diagrams |
+| [docs/DATA-MODEL.md](docs/DATA-MODEL.md) | Tables, RPC functions, realtime channels, storage, on-device storage |
+| [docs/GAMES-AND-PAGES.md](docs/GAMES-AND-PAGES.md) | The page system, shared game framework, every game, the Photo Booth |
+| [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | The intro loader, device tiers, service worker strategy, update flow |
+
+---
+
+## Tech stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | Vanilla JS — zero frameworks, zero npm, one HTML file |
-| Database | Supabase (Postgres + Realtime) |
-| Storage | Supabase Storage (images, voice, video, wallpaper) |
-| Push relay | Supabase Edge Function (Deno) |
-| Hosting | GitHub Pages |
-| Notifications | Web Push API (VAPID) + SW fallback polling |
-| Font | Geist by Vercel |
-| Design | Liquidmorphism — frosted glass, radial gradient meshes, 10 themes |
-
-**Frontend bundle size: ~0 KB** (no build step, no bundler, no framework)
-
----
-
-## Architecture
-
-```
-Browser (PWA)
-│
-├── index.html            # Entire app — 2,900+ lines, zero dependencies
-│   ├── CSS               # 10 themes via CSS custom properties, liquidmorphism
-│   ├── Layout engine     # visualViewport listener, all elements position:fixed
-│   └── Supabase JS       # Loaded from CDN at runtime
-│
-├── sw.js                 # Service Worker
-│   ├── Network-first caching (always fresh code, auto-update)
-│   ├── Web Push handler (receives from Edge Function via VAPID)
-│   ├── SHOW_NOTIF handler (page → SW when tab is hidden)
-│   └── visibilityState guard (no duplicate notifications)
-│
-└── manifest.json         # PWA manifest — standalone, custom icon, relative paths (works on any address)
-```
-
-```
-Supabase (Backend)
-│
-├── messages          id, sender, content, image_url, reply_to,
-│                     seen, reactions, deleted, voice, video,
-│                     edited, created_at
-├── presence          username, last_seen, online
-├── settings          key/value — theme, wallpaper URL
-└── push_subscriptions  username, subscription (JSON), updated_at
-```
-
-```
-Notification flow
-│
-├── Tab hidden, message arrives via Realtime
-│   └── page → postMessage SHOW_NOTIF → SW → showNotification()
-│
-└── App fully closed, message inserted in DB
-    └── Supabase DB webhook → Edge Function → Web Push API → SW push event → showNotification()
-```
+| Frontend | Vanilla JS, no frameworks, no npm, no build step |
+| Database | Supabase (Postgres, Row Level Security, RPC functions) |
+| Realtime | Supabase Realtime (WebSocket) |
+| Auth | Supabase anonymous auth plus a server-checked PIN |
+| Storage | Supabase Storage (`images` bucket: photos, voice, video, wallpaper) |
+| Push relay | Supabase Edge Function (Deno, `web-push`) |
+| Hosting | GitHub Pages (custom domain supported) |
+| Offline and speed | Service worker (stale-while-revalidate), IndexedDB message cache |
+| Fonts | Geist and DM Serif Display |
+| Effects | Canvas 2D, WebGL (photo booth lenses), Web Audio (sound), CSS compositor animations |
 
 ---
 
-## How It Works
+## Repository layout
 
-**No traditional auth.** On first open, each device picks an identity (Satyam / Snks) and locks to it via `localStorage`. No passwords, no OAuth, no session management. Two devices, two people, done.
-
-**Realtime without polling.** Supabase Realtime streams Postgres changes over WebSocket. New messages appear instantly on both devices with zero interval polling in the foreground.
-
-**True Web Push.** When a message is inserted, a Supabase Edge Function fires, looks up the recipient's push subscription from the `push_subscriptions` table, and sends a VAPID-signed Web Push payload. The browser's push service delivers it to the device even when Chrome isn't running — same mechanism used by native apps.
-
-**Keyboard-aware layout.** Every element in the chat (`header`, `messages`, `reply bar`, `input row`) is `position:fixed`. A `visualViewport` resize listener recalculates `top`/`bottom` pixel values on every keyboard open/close, so the layout never breaks on Android or iOS.
-
-**Updates silently.** The service worker uses network-first fetch. Every GitHub Pages deploy is picked up automatically. When a new SW version installs it sends `SKIP_WAITING` and silently reloads — neither user ever has to refresh.
-
-**Pagination without flicker.** Boot loads the last 25 messages. Scrolling to the top triggers `loadOlderMsgs()` which fetches the previous page, snapshots `scrollHeight` before prepending DOM nodes, then restores `scrollTop + delta` so the viewport doesn't jump.
-
-**Reaction toggle.** `{emoji: count}` structure in Supabase is unchanged. Each device tracks which emojis it has reacted with in `localStorage` per message. Tapping an emoji you already reacted with decrements the count and removes your entry — otherwise increments.
+```
+Tether/
+├── index.html                  # The chat app: UI, logic, themes, realtime (~5,800 lines)
+├── tether-intro.js             # Opening ASCII-portrait animation and loader
+├── sw.js                       # Service worker: caching, Web Push, notifications
+├── manifest.json               # PWA manifest (relative paths, works at any address)
+├── icon.png
+├── tether-pages.js             # Auto-built menu and slide-up sheet for every sub-page
+├── pages.json                  # The menu list (generated from the pages' tether:* tags)
+├── build-pages-index.js        # Writes pages.json; run by a GitHub Action on each push
+├── games-ui.js                 # Shared UI for games and booth: icons, sound, haptics, settings
+├── games-live.js               # Shared live-sync hub (reconnect, backoff, catch-up)
+├── games.css                   # Shared design tokens and components
+├── scribble.html  wildguess.html  whoami.html
+├── tictactoe.html  dotsandboxes.html  bingo.html
+├── photobooth.html             # Photo Booth
+├── booth-lens.js               # WebGL lenses and animated overlays
+├── photobooth_policies.sql     # Storage and message permissions for "send to chat"
+├── supabase/functions/
+│   ├── send-push/index.ts      # Web Push relay (Edge Function)
+│   └── push-relay/index.ts     # Identical copy of send-push; keep whichever name you deploy
+├── CNAME                       # Custom domain
+├── .github/workflows/pages-index.yml   # Keeps pages.json up to date
+└── docs/                       # Architecture, flows, data model, performance
+```
 
 ---
 
 ## Setup
 
-### 1. Supabase tables
+### 1. Supabase project
+Create a project, then create the tables, RPC functions and policies the app uses. Everything the code touches is listed in [docs/DATA-MODEL.md](docs/DATA-MODEL.md): the `messages`, `presence`, `settings`, `push_subscriptions` and `sessions` tables, the five account functions, the game tables and their functions, and the `images` storage bucket. Run `photobooth_policies.sql` once in the SQL editor to allow sending from the Photo Booth.
 
-```sql
-create table messages (
-  id uuid default gen_random_uuid() primary key,
-  sender text not null,
-  content text,
-  image_url text,
-  reply_to uuid references messages(id),
-  seen boolean default false,
-  reactions jsonb default '{}',
-  deleted boolean default false,
-  voice boolean default false,
-  video boolean default false,
-  edited boolean default false,
-  created_at timestamptz default now()
-);
-alter publication supabase_realtime add table messages;
+Enable Realtime for the tables the app subscribes to (at least `messages`, `presence`, `settings` and `sessions`, plus the game tables).
 
-create table presence (
-  username text primary key,
-  last_seen timestamptz default now(),
-  online boolean default false
-);
-alter publication supabase_realtime add table presence;
+> The SQL for `sessions`, the PIN functions and the game tables lives in the live Supabase project and is not in this repository yet. Export it with `supabase db dump --schema public -f supabase/schema.sql` and commit it, so a fresh project can be rebuilt from the repo alone.
 
-create table settings (key text primary key, value text);
-alter publication supabase_realtime add table settings;
-
-create table push_subscriptions (
-  username text primary key,
-  subscription jsonb not null,
-  updated_at timestamptz default now()
-);
-
-insert into storage.buckets (id, name, public) values ('images', 'images', true);
-
-create policy "all" on messages for all using (true) with check (true);
-create policy "all" on presence for all using (true) with check (true);
-create policy "all" on settings for all using (true) with check (true);
-create policy "all" on push_subscriptions for all using (true) with check (true);
-create policy "storage" on storage.objects for all
-  using (bucket_id='images') with check (bucket_id='images');
-```
-
-### 2. Generate VAPID keys
-
+### 2. VAPID keys for push
 ```bash
-node generate-vapid.js
+npx web-push generate-vapid-keys
 ```
-
-Paste the public key into `index.html`:
+Put the public key in `index.html`:
 ```js
 const VAPID_PUBLIC_KEY = 'your-public-key-here';
 ```
-
-Add the private key and Supabase service role key to your Edge Function environment.
-
-### 3. Deploy Edge Function
-
+Set the private key as an Edge Function secret (the project URL and service role key are provided to Edge Functions automatically):
 ```bash
-supabase functions deploy push-notify
+supabase secrets set VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=...
 ```
 
-Set up a Database Webhook in Supabase: `messages` table → `INSERT` event → Edge Function URL.
+### 3. Deploy the Edge Function
+```bash
+supabase functions deploy send-push
+```
+It expects `{ username, title, body, url }` for a message, or `{ username, type: "ring", from }` for a ring. Point a database trigger or webhook on `messages` inserts at it (see [the push flow](docs/FLOWS.md#6-push-notifications)).
 
 ### 4. Configure index.html
-
 ```js
 const SU = 'your-supabase-project-url';
 const SK = 'your-supabase-anon-key';
 ```
 
 ### 5. Deploy to GitHub Pages
+Push to GitHub with Pages enabled. There are no paths to edit: `sw.js`, `manifest.json` and the service-worker registration work out where the app lives, so it runs the same at `you.github.io/Tether/` and on a custom domain (set it under Settings, Pages, and point a CNAME record at `you.github.io`).
 
-Push to GitHub with Pages enabled. There are no paths to edit: `sw.js`, `manifest.json` and the service-worker registration work out where the app lives, so it runs the same at `you.github.io/Tether/` and on a custom domain such as `tether.example.com` (set it under Settings → Pages, and point a CNAME record at `you.github.io`).
+The games menu is built from `pages.json`, which `build-pages-index.js` writes from each page's `tether:*` tags. The workflow file must live at `.github/workflows/pages-index.yml`; GitHub ignores workflows anywhere else, so if your copy has `pages-index.yml` in the repository root, move it there. It runs on every push that changes an `.html` file, or run `node build-pages-index.js` yourself before committing.
 
-The games menu is built from `pages.json`, which `build-pages-index.js` writes from each page's `tether:*` tags. The GitHub Action in `.github/workflows/pages-index.yml` runs it on every push, or run `node build-pages-index.js` before you commit. No repo name or address is stored in the code.
-
----
-
-## Install as App
-
-**Android (Chrome)** — Open in Chrome → tap ⋮ → Add to Home Screen → Install  
-Or use the Install button inside the app menu.
-
-**iOS (Safari)** — Open in Safari → tap Share ⎙ → Add to Home Screen → Add
-
-Launches fullscreen, no browser bar, separate from the browser, with its own app icon.
+### 6. Shipping an update
+Change the code and push. Installed phones pick it up on their own: the service worker notices the change in the background and the open app switches to it the next time it goes to the background. Bump `CACHE` in `sw.js` only when you add or rename a cached file.
 
 ---
 
-## Project Stats
+## Install as app
+
+**Android (Chrome)**: open the link, tap the menu, then Add to Home Screen, then Install. Or use the Install button in the app menu.
+
+**iOS (Safari)**: open in Safari, tap Share, then Add to Home Screen, then Add.
+
+It launches full-screen with no browser bar, separate from the browser, with its own icon.
+
+---
+
+## Project stats
 
 | Metric | Value |
 |---|---|
-| Total files | 3 + 1 Edge Function (`index.html`, `sw.js`, `manifest.json`, `push-notify/index.ts`) |
-| Frontend lines of code | ~2,900 |
-| JS functions | 90+ |
-| Frontend dependencies | **0** |
+| Source files | 16 code files plus 2 Edge Functions |
+| Lines of code | ~12,700 (chat app ~5,800, games ~3,400, shared framework, booth and tools ~3,400) |
+| Named JavaScript functions | ~480 |
+| Database tables | 18 |
+| Server-side functions (RPC) | 31 |
+| Frontend dependencies | **0** (Supabase JS from a CDN, cached on the phone) |
 | Build step | **None** |
 | Framework | **None** |
 
 ---
 
-## What I Learned
+## What I learned
 
-Building this without any framework forced me to implement from scratch: realtime state sync, DOM reconciliation without a virtual DOM, service worker lifecycle and caching strategies, Web Push with VAPID key generation and subscription management, PWA install APIs and manifest configuration, audio recording with `MediaRecorder` and canvas waveform rendering, video handling, CSS custom property theming across 10 themes, mobile touch gesture handling (swipe directions, long-press, multi-select), `visualViewport` keyboard-aware layout, scroll pagination without position jump, and background push notifications via both SW polling and Edge Function relay.
+Building this without a framework forced me to implement from scratch: realtime state sync and reconnect logic that cannot loop or flicker, DOM reconciliation without a virtual DOM, the service worker lifecycle and caching strategies (network-first, cache-first, and stale-while-revalidate, each in the place it fits), Web Push with VAPID and subscription management, PWA install and manifest details, audio recording with `MediaRecorder` and waveform rendering, WebGL shader lenses, server-validated game logic in Postgres functions, a PIN and single-device session model, `visualViewport` keyboard-aware layout, scroll pagination without position jump, and an animation that has to run on 2 GB phones.
 
-The constraint of "one HTML file, no dependencies" turned out to be a feature — the app loads instantly, updates silently, and runs on any device with a browser.
+The constraint of "no framework, no dependencies" turned out to be a feature: the app loads from the phone's own storage, updates quietly, and runs on almost anything with a browser.
 
 ---
 

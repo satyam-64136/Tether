@@ -12,6 +12,7 @@
 <!-- Apple touch icon — uses a generated SVG data URI as fallback so no 404 -->
 <link rel="apple-touch-icon" href="icon.png"/>
 <link rel="icon" href="icon.png" type="image/png"/>
+<link rel="preload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" as="script"/>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet"/>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -2215,6 +2216,11 @@ if('serviceWorker'in navigator){
   navigator.serviceWorker.addEventListener('message',e=>{
     if(e.data?.type==='DO_RING'){
       showRingOverlay(e.data.from||'someone');
+    }
+    // A newer version of the app was published. The phone already has it saved; switch to it
+    // quietly the next time the app goes to the background, never while someone is using it.
+    if(e.data?.type==='NEW_VERSION'){
+      document.addEventListener('visibilitychange',()=>{ if(document.hidden) window.location.reload(); },{once:true});
     }
   });
 }
