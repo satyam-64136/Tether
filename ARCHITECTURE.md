@@ -33,7 +33,7 @@ flowchart LR
     DB[("Postgres<br/>tables, RLS, RPC functions")]
     RT["Realtime<br/>Postgres changes and broadcast"]
     ST[("Storage<br/>images bucket")]
-    EF["Edge Function<br/>send-push"]
+    EF["Edge Function<br/>push-notify"]
   end
 
   PS["Browser push service<br/>FCM, APNs, Mozilla"]
@@ -238,7 +238,7 @@ Backend changes are separate:
 
 | Change | How |
 |---|---|
-| Edge Function | `supabase functions deploy send-push` |
+| Edge Function | `supabase functions deploy push-notify --no-verify-jwt` |
 | Database | SQL editor or migrations (see [DATA-MODEL.md](DATA-MODEL.md#rebuilding-the-backend)) |
 | App files | `git push`, nothing else |
 

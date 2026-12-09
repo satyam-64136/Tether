@@ -38,6 +38,6 @@ flowchart TB
 Two pieces of the backend live only in the live Supabase project, so the repo alone cannot rebuild it:
 
 1. The SQL for the `sessions` table, the PIN and session functions, and the game tables and their functions.
-2. The database trigger or webhook that calls the `send-push` Edge Function when a message is inserted.
+2. The Database Webhook (table `messages`, event INSERT) that calls the `push-notify` Edge Function. It is a dashboard setting, not code.
 
 [DATA-MODEL.md](DATA-MODEL.md#rebuilding-the-backend) says how to export both.

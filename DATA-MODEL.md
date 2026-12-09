@@ -54,7 +54,7 @@ erDiagram
     text value
   }
   PUSH_SUBSCRIPTIONS {
-    text username PK
+    text username
     jsonb subscription
     timestamptz updated_at
   }
@@ -71,7 +71,7 @@ erDiagram
 | `messages` | Every chat message, media message, ring and reaction | yes | `reactions` is `{emoji: count}`. Deleting sets `deleted`, so the bubble stays as "this message was deleted". The content `[imy-ring]` is a ring, not text. |
 | `presence` | Online flag and last seen per person | yes | Written every 30 s while the app is visible. A row flagged online is treated as offline if `last_seen` is older than 45 s. |
 | `settings` | Shared appearance | yes | Keys in use: `theme` (a theme id) and `background` (wallpaper URL, empty string clears it). |
-| `push_subscriptions` | One Web Push subscription per person | no | Written through `save_push_subscription`, removed through `delete_push_subscription`, and deleted by the Edge Function if the push service says it expired. |
+| `push_subscriptions` | Web Push subscriptions, one per subscribed device | no | Written through `save_push_subscription`, removed through `delete_push_subscription`, and deleted by the Edge Function (that exact endpoint) if the push service says it expired. |
 | `sessions` | Which device is currently Satyam or Snks | yes (own row) | Holds `user_name` and `auth_uid`. A change to your row with a different `auth_uid` signs this device out. |
 
 Reactions are tracked per device too: each phone remembers in `localStorage` which emojis it has used on a message, so tapping one you already used removes it instead of adding another.
@@ -202,7 +202,7 @@ Nothing sensitive is stored: the PIN is never saved, only the "trusted" flag, an
 The repository holds the app, the Edge Functions and one SQL file. Two backend pieces exist only in the live Supabase project:
 
 1. **Schema**: the `sessions` table, the 31 functions above, the game tables, indexes, Row Level Security policies and Realtime publication settings.
-2. **The push trigger**: whatever calls `send-push` when a row is inserted into `messages`.
+2. **The push webhook**: a Database Webhook on `messages` (INSERT) that calls the `push-notify` Edge Function. It is a dashboard setting, so note it down somewhere safe.
 
 To capture both in the repo:
 
@@ -211,11 +211,12 @@ To capture both in the repo:
 supabase db dump --schema public -f supabase/schema.sql
 ```
 
-For the trigger, open Supabase, Database, Webhooks (or Triggers) and copy its definition into the same file or a note in `supabase/`. The function expects:
+For the webhook, open Supabase, Database, Webhooks, and write down its settings (table `messages`, event INSERT, the `push-notify` function URL). The function needs nothing else from it: it reads only the new row's `id` from the webhook body and then fetches the message itself.
 
-| Event | Payload |
+| Webhook body (what the function reads) | Meaning |
 |---|---|
-| New message | `{ "username": "<recipient>", "title": "...", "body": "...", "url": "..." }` |
-| Ring | `{ "username": "<recipient>", "type": "ring", "from": "<sender>" }` |
+| `type` | Must be `INSERT` |
+| `table` | Must be `messages` |
+| `record.id` | The new message to look up |
 
-`supabase/functions/push-relay/index.ts` and `supabase/functions/send-push/index.ts` are identical. Deploy one and delete the other so they cannot drift apart.
+The function then sends `{ title, body }` for a normal message (title is the sender, body is the text or "Photo", "Voice message", "Video"), or `{ type: "ring", from }` when the content is `[imy-ring]`. Messages older than five minutes and deleted messages are ignored.

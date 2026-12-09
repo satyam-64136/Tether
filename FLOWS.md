@@ -235,21 +235,23 @@ sequenceDiagram
 sequenceDiagram
   autonumber
   participant DB as Supabase database
-  participant EF as Edge Function send-push
+  participant EF as Edge Function push-notify
   participant PS as Browser push service
   participant SW as Service worker
   participant P as Page, if open
   actor U as Recipient
 
-  Note over DB: Message inserted, a trigger or webhook<br/>calls the function (set up in the project, see DATA-MODEL)
-  DB->>EF: { username, title, body, url } or { username, type: ring, from }
-  EF->>DB: Look up the recipient's subscription
+  Note over DB: A Database Webhook on messages INSERT<br/>calls the function (a dashboard setting, see DATA-MODEL)
+  DB->>EF: { type: INSERT, table: messages, record: { id } }
+  EF->>DB: Load the message by id (the webhook body is never trusted)
+  EF->>EF: Skip if older than 5 minutes, deleted, or nothing to show
+  EF->>DB: Find the subscriptions of everyone except the sender
   alt No subscription
-    EF-->>DB: Skipped
-  else Has one
-    EF->>PS: web-push, signed with the private VAPID key
+    EF-->>DB: Nothing to send
+  else Has some
+    EF->>PS: web-push for each, signed with the private VAPID key
     alt Push service says 404 or 410 (expired)
-      EF->>DB: Delete that subscription
+      EF->>DB: Delete that exact subscription
     end
   end
   PS->>SW: push event
@@ -288,14 +290,14 @@ sequenceDiagram
   autonumber
   actor A as Sender
   participant DB as messages table
-  participant EF as send-push
+  participant EF as push-notify
   participant SW as Receiver's service worker
   participant P as Receiver's app
   actor R as Receiver
 
   A->>DB: insert message with content [imy-ring]
   A-->>A: Toast "ring sent", short vibration
-  DB->>EF: Ring event (type ring, from)
+  DB->>EF: Webhook for the new row, content is [imy-ring]
   EF->>SW: Push
   alt App open and visible
     SW->>P: postMessage DO_RING
