@@ -59,19 +59,16 @@
   const MIN_DT = { 2: 0, 1: 28, 0: 45 };           // minimum ms between drawn frames
   const BUDGET = { 2: 13, 1: 22 };                 // if a frame costs more than this (ms), step down a level
 
-  // ── Match the app's current theme (the app applies the saved theme only later, so do it now) ──
-  try {
-    const saved = localStorage.getItem('us_theme');
-    if (saved && document.body) document.body.setAttribute('data-theme', saved);
-  } catch (e) { /* ignore */ }
-  const bm = /rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(getComputedStyle(ldr).backgroundColor) || [0, 5, 5, 5];
-  const BG = [+bm[1], +bm[2], +bm[3]];
-  const BG_CSS = 'rgb(' + BG[0] + ',' + BG[1] + ',' + BG[2] + ')';
-  const dark = (0.299 * BG[0] + 0.587 * BG[1] + 0.114 * BG[2]) < 140;
+  // ── Always the dark look, whatever theme the app uses. The portrait is drawn as glowing characters on near-black,
+  //    so it looks the same on every phone and every theme, then fades into the app. ──
+  const BG = [14, 14, 20];
+  const BG_CSS = 'rgb(14,14,20)';
+  const dark = true;
 
   const css = document.createElement('style');
   css.textContent =
-    '#ldr{transition:none;overflow:hidden;touch-action:none}' +
+    '#ldr{transition:none;overflow:hidden;touch-action:none;background:' + BG_CSS + ' !important}' +
+    '#ldr::before,#ldr::after{display:none!important}' +   /* works with the old loader styles too: hide their glow */
     '#ldr.off{opacity:0;visibility:hidden;pointer-events:none}' +
     '#ldr.ldr4-leave{opacity:0;transition:opacity ' + FADE_MS + 'ms ease-out}' +
     '.ldr4-cv{position:absolute;left:0;top:0;width:100%;height:100%;display:block;animation:ldr4In .9s ease-out}' +
