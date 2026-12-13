@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"/>
+<meta name="theme-color" content="#fff4e6" media="(prefers-color-scheme: light)"/>
+<meta name="theme-color" content="#241a2d" media="(prefers-color-scheme: dark)"/>
+<title>Retro Cam</title>
+<!-- tether:page declaration. The home screen builds its menu from these lines (see tether-pages.js). -->
+<meta name="tether:page" content="tool"/>
+<meta name="tether:title" content="Retro Cam"/>
+<meta name="tether:icon" content="film"/>
+<meta name="tether:blurb" content="Film stocks, date stamp &amp; instant prints"/>
+<meta name="tether:order" content="15"/>
+<meta name="tether:action" content="Open"/>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&family=Figtree:wght@400..800&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="games.css">
+<script src="games-ui.js"></script>
+<style>
+/* Retro Cam only. Tokens, buttons, cards, sheets and icons live in games.css / games-ui.js. */
+body[data-game="retro"]{--tint:var(--butter);--tint2:var(--peach)}
+.retro{flex:1 1 auto;min-block-size:0;display:flex;flex-direction:column;gap:.6rem}
+
+/* the stage takes the free height; whatever is on it is the biggest thing that fits */
+.viewport{flex:1 1 0;min-block-size:0;container-type:size;display:grid;place-items:center}
+.viewport>*{grid-area:1/1}
+.idle,.cam,.print{display:none}
+.retro[data-state="idle"] .idle{display:grid}
+.retro:is([data-state="camera"],[data-state="shooting"]) .cam{display:block}
+.retro[data-state="result"] .print{display:grid}
+
+.idle{
+  inline-size:min(100cqi,100cqb);aspect-ratio:1;place-items:center;align-content:center;gap:.7rem;text-align:center;padding:1.2rem;
+  background:var(--card);border:var(--bw) dashed var(--line);border-radius:var(--r-lg);color:var(--text-dim);
+}
+.idle .big{display:grid;place-items:center;inline-size:5rem;block-size:5rem;border-radius:1.6rem;background:var(--butter);color:var(--plum);border:var(--bw) solid var(--line);box-shadow:0 var(--lift) 0 var(--shadow);animation:bobble 3.2s ease-in-out infinite}
+.idle .big .i{inline-size:2.6rem;block-size:2.6rem}
+.idle h2{font-size:1.5rem;color:var(--text)}
+.idle p{font-size:.92rem;max-inline-size:17rem}
+@keyframes bobble{50%{translate:0 -.3rem;rotate:-3deg}}
+
+/* ───────── the viewfinder ───────── */
+.cam{
+  position:relative;inline-size:min(100cqi,100cqb);aspect-ratio:1;overflow:hidden;background:#120c14;
+  border:var(--bw) solid var(--line);border-radius:var(--r-lg);box-shadow:0 var(--lift) 0 var(--shadow);
+}
+.cam video{position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:cover;filter:var(--live,none)}
+.cam[data-facing="user"] video{scale:-1 1}
+.cam::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(closest-side,transparent 58%,rgb(20 8 0/.5))}
+.leak{position:absolute;inset:0;pointer-events:none;opacity:var(--leak,0);background:radial-gradient(circle at 100% 22%,rgb(255 150 60/.55),rgb(255 70 90/.22) 38%,transparent 62%)}
+.brackets{
+  position:absolute;inset:7%;pointer-events:none;opacity:.8;
+  --c:linear-gradient(#fff,#fff);
+  background:
+    var(--c) 0 0/1.2rem 2px no-repeat,var(--c) 0 0/2px 1.2rem no-repeat,
+    var(--c) 100% 0/1.2rem 2px no-repeat,var(--c) 100% 0/2px 1.2rem no-repeat,
+    var(--c) 0 100%/1.2rem 2px no-repeat,var(--c) 0 100%/2px 1.2rem no-repeat,
+    var(--c) 100% 100%/1.2rem 2px no-repeat,var(--c) 100% 100%/2px 1.2rem no-repeat;
+}
+.osd{position:absolute;inset-inline:.7rem;top:.6rem;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:.5rem;pointer-events:none;
+  font:700 .74rem/1 'Courier New',ui-monospace,monospace;letter-spacing:.06em;color:#ffb35c;text-shadow:0 0 .4rem rgb(255 120 0/.7),0 1px 0 rgb(0 0 0/.6)}
+.osd .lcd{padding:.22rem .5rem;border-radius:.4rem;background:rgb(10 6 2/.62);border:1px solid rgb(255 179 92/.5);font-size:.9rem}
+.stampPrev{position:absolute;inset-inline-end:.9rem;inset-block-end:.8rem;z-index:3;pointer-events:none;
+  font:700 clamp(.8rem,4.5cqi,1.15rem)/1 'Courier New',ui-monospace,monospace;letter-spacing:.04em;color:#ff9a2a;text-shadow:0 0 .5rem #ff6a00,0 0 .15rem rgb(255 80 0/.9)}
+.stampPrev[hidden]{display:none}
+.count{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:700 9rem/1 var(--font-display);color:#fff;-webkit-text-stroke:3px var(--plum);paint-order:stroke fill;opacity:0}
+.count.tick{animation:countPop .8s var(--ease-out) both}
+@keyframes countPop{0%{opacity:0;scale:1.6}25%{opacity:1;scale:1}85%{opacity:1}100%{opacity:0;scale:.9}}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4}
+.flash.hold{opacity:.9;transition:opacity .12s}
+.flash.go{animation:flash .45s ease-out}
+@keyframes flash{0%{opacity:.95}100%{opacity:0}}
+.cam.snap{animation:snapDip .38s ease-out}
+@keyframes snapDip{0%{scale:1}30%{scale:.972}100%{scale:1}}
+
+/* ───────── the print ───────── */
+.print{margin:0;position:relative;place-items:center}
+.print img{display:block;inline-size:auto;block-size:auto;max-inline-size:100cqi;max-block-size:100cqb;border-radius:.4rem;box-shadow:0 .3rem 0 var(--shadow),0 0 0 2px var(--line)}
+.print .wait{display:none;inline-size:min(80cqi,80cqb);aspect-ratio:1;place-items:center;align-content:center;gap:.5rem;text-align:center;
+  background:var(--card);border:var(--bw) dashed var(--line);border-radius:var(--r-lg);color:var(--text-dim);font:600 1rem var(--font-display)}
+.print.busy img{display:none}
+.print.busy .wait{display:grid}
+.print.dev img{animation:develop 3.6s ease-out both,slideOut .7s var(--ease-spring) both}
+@keyframes develop{0%{filter:brightness(.25) sepia(1) blur(8px) saturate(.3)}55%{filter:brightness(.8) sepia(.5) blur(2px) saturate(.8)}100%{filter:none}}
+@keyframes slideOut{from{opacity:.4;translate:0 2.2rem;scale:.92}}
+.spin{inline-size:2rem;block-size:2rem;border-radius:50%;border:3px solid var(--line);border-top-color:transparent;animation:spin .8s linear infinite}
+@keyframes spin{to{rotate:360deg}}
+
+/* ───────── controls ───────── */
+.controls{gap:.5rem;padding:.65rem}
+.tiles{display:flex;gap:.5rem;overflow-x:auto;scroll-snap-type:x proximity;padding:.2rem .15rem .3rem;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.tiles::-webkit-scrollbar{display:none}
+.tile{flex:none;scroll-snap-align:center;inline-size:3.9rem;display:grid;justify-items:center;gap:.25rem;padding:0;background:none;border:0;color:var(--text);font:600 .68rem/1.1 var(--font-display);cursor:pointer}
+.tile .th{display:block;inline-size:3.5rem;block-size:3.5rem;border-radius:1rem;border:2px solid var(--line);background:var(--card);box-shadow:0 .15rem 0 var(--shadow);overflow:hidden}
+.tile .th>i{display:block;inline-size:100%;block-size:100%}
+.tile .lb{max-inline-size:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile[aria-pressed=true] .th{outline:3px solid var(--text);outline-offset:2px}
+.tile[aria-pressed=true] .lb{font-weight:700}
+.tile.pop .th{animation:tilePop .42s var(--ease-spring)}
+@keyframes tilePop{0%{scale:.82}60%{scale:1.1}100%{scale:1}}
+
+.chips{display:flex;gap:.4rem;flex-wrap:wrap}
+.chip{flex:1 1 0;min-inline-size:0;padding:.38rem .5rem;border-radius:99px;border:2px solid var(--line);background:var(--card);color:var(--text);font:600 .76rem/1 var(--font-display);white-space:nowrap;cursor:pointer;box-shadow:0 .12rem 0 var(--shadow)}
+.chip[aria-pressed=true]{background:var(--butter);color:var(--plum)}
+.retro:is([data-state="result"],[data-state="shooting"]) .chips,
+.retro:is([data-state="result"],[data-state="shooting"]) .tiles{display:none}
+
+.roll{display:grid;grid-template-columns:repeat(12,1fr);gap:.2rem}
+.slot{aspect-ratio:1;min-inline-size:0;display:grid;place-items:center;border-radius:.35rem;border:1.5px dashed var(--text-faint);color:var(--text-faint);font:600 .6rem var(--font-display);background:none;padding:0}
+.slot.full{border:2px solid var(--line);background-size:cover;background-position:center;cursor:pointer;color:transparent}
+.slot.on{outline:3px solid var(--butter);outline-offset:1px}
+
+.acts{display:flex;gap:.5rem;align-items:center}
+.acts .btn{flex:1;min-inline-size:0;padding-inline:.6rem;font-size:1rem}
+.acts .btn.sm{flex:none}
+.acts .btn[disabled]{opacity:.5}
+.btn.shutter{flex:none;inline-size:4.1rem;block-size:4.1rem;padding:0;border-radius:50%;display:grid;place-items:center;margin-inline:auto;background:var(--coral)}
+.btn.shutter::after{content:'';inline-size:2.9rem;block-size:2.9rem;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 35% 30%,rgb(255 255 255/.45),transparent 55%)}
+.acts .btn.shutter:active{scale:.94}
+@media (max-width:480px){
+  .acts.many .lbl{display:none}
+  .acts.many .btn:not(.go):not(.sm){flex:none;inline-size:2.9rem;padding-inline:0;display:inline-grid;place-items:center}
+}
+@media (max-height:700px){ .idle p{display:none} .idle .big{inline-size:3.6rem;block-size:3.6rem} .count{font-size:6rem} .tile .th{inline-size:3rem;block-size:3rem} .tile{inline-size:3.3rem} }
+@media (max-height:600px){ .roll{display:none} }
+.toast{position:fixed;inset-inline:1rem;inset-block-end:calc(env(safe-area-inset-bottom,0px) + 1rem)}
+@media (prefers-reduced-motion:reduce){
+  .idle .big,.count.tick,.cam.snap,.print.dev img,.tile.pop .th,.spin{animation:none!important}
+}
+</style>
+</head>
+<body data-game="retro">
+<div class="wrap">
+  <div class="topbar">
+    <a class="backlink" href="index.html" aria-label="Back to Tether">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      <span class="sr-only">Back to Tether</span>
+    </a>
+    <div class="brand">
+      <span class="ic" aria-hidden="true"><svg class="i"><use href="#i-film"/></svg></span>
+      <h1>Retro Cam</h1>
+    </div>
+    <div style="width:2.75rem"></div>
+  </div>
+
+  <main class="retro" id="retro" data-state="idle">
+    <div class="viewport">
+      <div class="idle" id="idle">
+        <span class="big" aria-hidden="true"><svg class="i"><use href="#i-film"/></svg></span>
+        <h2>Load a roll</h2>
+        <p>Twelve shots per roll. Pick a film stock, shoot, and watch each print develop. Save the ones you love.</p>
+      </div>
+      <div class="cam" id="cam" data-facing="environment">
+        <video id="video" playsinline muted autoplay></video>
+        <div class="leak" id="leakPrev"></div>
+        <div class="brackets" aria-hidden="true"></div>
+        <div class="osd" aria-hidden="true"><span id="osdStock">GOLD 200</span><span class="lcd"><span id="left">12</span> EXP</span></div>
+        <div class="stampPrev" id="stampPrev" aria-hidden="true"></div>
+        <div class="count" id="count" aria-hidden="true"></div>
+        <div class="flash" id="flash"></div>
+      </div>
+      <figure class="print" id="print">
+        <img id="printImg" alt="Your developed photo">
+        <div class="wait" id="wait"><span class="spin" aria-hidden="true"></span>Developing...</div>
+      </figure>
+    </div>
+
+    <div class="card tight controls">
+      <div class="tiles" id="stocks" role="group" aria-label="Film stock"></div>
+      <div class="chips" id="chips" role="group" aria-label="Options"></div>
+      <div class="roll" id="roll" aria-label="Your roll of film"></div>
+      <div class="acts" id="acts"></div>
+    </div>
+  </main>
+</div>
+
+<input type="file" id="picker" accept="image/*" hidden>
+<div class="toast" id="toast" aria-hidden="true"></div>
+
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const TICK=new URLSearchParams(location.search).has('fast')?110:1000;   // ?fast=1 shortens the countdown (testing)
+const SU='https://ggfxdeuwifmqulyhchtv.supabase.co';
+const SK='sb_publishable_DMMJ2sFnGlFWogBs30qowg_-N0zk3OI';
+const ROLL=12;                                                          // shots per roll
+const lowMem=!!(navigator.deviceMemory&&navigator.deviceMemory<=2);
+const SIZE=lowMem?800:1080;                                              // working size of one photo; smaller on 2 GB phones
+
+/* ═══════════════ film stocks: each is a small recipe ═══════════════
+   sat = saturation, con = contrast, lift = lifted blacks, mul = colour balance, shadow/hi = tint of shadows/highlights,
+   grain, vig = vignette, leak = light leak strength, frame = the border this stock is "printed" with                  */
+const STOCKS={
+  gold:   {name:'Gold 200',  swatch:'linear-gradient(135deg,#f7c76d,#e0803a)',sat:1.22,con:1.08,lift:.025,mul:[1.07,1.01,.88],grain:.07,vig:.38,leak:.28,frame:'none',
+           live:'contrast(1.08) saturate(1.22) sepia(.18) hue-rotate(-6deg)',leakVar:.35},
+  green:  {name:'Green 400', swatch:'linear-gradient(135deg,#8fd1a2,#2f7f6a)',sat:1.12,con:1.10,lift:.03,mul:[.96,1.04,1.02],shadow:[-.01,.01,.02],grain:.08,vig:.34,leak:.10,frame:'none',
+           live:'contrast(1.1) saturate(1.12) hue-rotate(8deg)',leakVar:.12},
+  instant:{name:'Instant',   swatch:'linear-gradient(135deg,#f4efe4,#d9b9a0)',sat:.92,con:.95,lift:.08,mul:[1.04,1,.96],grain:.05,vig:.30,leak:.18,frame:'polaroid',
+           live:'contrast(.95) saturate(.92) sepia(.12) brightness(1.04)',leakVar:.2},
+  mono:   {name:'Mono 400',  swatch:'linear-gradient(135deg,#d8d8d8,#222)',mono:true,con:1.28,lift:.02,grain:.14,vig:.45,leak:0,frame:'strip',
+           live:'grayscale(1) contrast(1.28)',leakVar:0},
+  teal:   {name:'Teal 500',  swatch:'linear-gradient(135deg,#6fc3c9,#e08a5a)',sat:1.15,con:1.12,lift:.02,mul:[.94,1,1.08],shadow:[-.02,.02,.04],hi:[.04,0,-.03],grain:.10,vig:.50,leak:.20,frame:'none',
+           live:'contrast(1.12) saturate(1.15) hue-rotate(-12deg) sepia(.1)',leakVar:.22},
+  faded:  {name:'Faded 87',  swatch:'linear-gradient(135deg,#e8c9a8,#a98aa0)',sat:.80,con:.88,lift:.12,mul:[1.05,1,.92],grain:.09,vig:.40,leak:.35,frame:'none',
+           live:'contrast(.88) saturate(.8) sepia(.22) brightness(1.05)',leakVar:.4},
+};
+const ORDER=['gold','green','instant','mono','teal','faded'];
+const FRAMES=[['auto','Frame: auto'],['none','Frame: off'],['polaroid','Frame: instant'],['strip','Frame: film']];
+const TIMERS=[0,3,10];
+
+/* ═══════════════ state ═══════════════ */
+const prefs={stock:'gold',date:true,flash:false,timer:0,frame:'auto',facing:'environment'};
+try{Object.assign(prefs,JSON.parse(localStorage.getItem('retro:prefs')||'{}'))}catch{}
+if(!STOCKS[prefs.stock])prefs.stock='gold';
+const S={stream:null,facing:prefs.facing==='user'?'user':'environment',roll:[],cur:-1,busy:false,cancel:false,resume:false,url:null,torch:false};
+const retro=$('#retro'),video=$('#video'),acts=$('#acts'),printEl=$('#print'),printImg=$('#printImg');
+function savePrefs(){try{localStorage.setItem('retro:prefs',JSON.stringify(Object.assign({},prefs,{facing:S.facing})))}catch{}}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');TetherUI.say(msg);clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('on'),2600)}
+const state=()=>retro.dataset.state;
+function setState(st){retro.dataset.state=st;renderActions();renderRoll()}
+
+/* ═══════════════ the darkroom (pure pixel work, no DOM) ═══════════════ */
+const NOISE=new Int8Array(65536);for(let i=0;i<65536;i++)NOISE[i]=(Math.random()*255-127)|0;
+function makeLUT(st){
+  const con=st.con||1,lift=st.lift||0,mul=st.mul||[1,1,1],sh=st.shadow||[0,0,0],hi=st.hi||[0,0,0];
+  const lut=[new Uint8ClampedArray(256),new Uint8ClampedArray(256),new Uint8ClampedArray(256)];
+  for(let c=0;c<3;c++)for(let v=0;v<256;v++){
+    let x=v/255;
+    x=(x-.5)*con+.5;            // contrast
+    x=lift+x*(1-lift);          // lifted blacks (that faded film look)
+    x*=mul[c];                  // colour balance
+    x+=sh[c]*(1-x)+hi[c]*x;     // tint the shadows and the highlights separately
+    lut[c][v]=Math.round(x*255);
+  }
+  return lut;
+}
+/* grade(): data is RGBA pixels of a size x size picture. Edits them in place. */
+function grade(data,size,st){
+  const lut=makeLUT(st),lr=lut[0],lg=lut[1],lb=lut[2];
+  const sat=st.sat==null?1:st.sat,grain=st.grain||0,vig=st.vig||0,mono=!!st.mono;
+  const c=size/2,inv=1/(2*c*c);
+  let p=0;
+  for(let y=0;y<size;y++){
+    const dy=y-c,row=(Math.random()*65536)|0;
+    for(let x=0;x<size;x++,p+=4){
+      let r=data[p],g=data[p+1],b=data[p+2];
+      const grey=.299*r+.587*g+.114*b;
+      if(mono){r=g=b=grey}else if(sat!==1){r=grey+(r-grey)*sat;g=grey+(g-grey)*sat;b=grey+(b-grey)*sat}
+      r=lr[(r<0?0:r>255?255:r)|0];g=lg[(g<0?0:g>255?255:g)|0];b=lb[(b<0?0:b>255?255:b)|0];
+      const n=NOISE[(row+x)&65535]*grain;                       // film grain
+      let f=1;
+      if(vig){const dx=x-c,d=(dx*dx+dy*dy)*inv;f=1-vig*d*Math.sqrt(d)}   // darker corners
+      data[p]=r*f+n;data[p+1]=g*f+n;data[p+2]=b*f+n;           // (Uint8ClampedArray clamps for us)
+    }
+  }
+}
+function lightLeak(ctx,size,amount){
+  if(!amount)return;
+  const right=Math.random()<.5,x=right?size:0,y=size*(.08+Math.random()*.5);
+  const g=ctx.createRadialGradient(x,y,0,x,y,size*.72);
+  g.addColorStop(0,`rgba(255,${130+(Math.random()*60|0)},50,${amount})`);
+  g.addColorStop(.45,`rgba(255,70,90,${amount*.4})`);
+  g.addColorStop(1,'rgba(255,70,90,0)');
+  ctx.globalCompositeOperation='screen';ctx.fillStyle=g;ctx.fillRect(0,0,size,size);ctx.globalCompositeOperation='source-over';
+}
+function dustAndScratches(ctx,size){
+  const k=size/1080;
+  ctx.save();
+  const n=14+(Math.random()*14|0);
+  for(let i=0;i<n;i++){
+    ctx.fillStyle=`rgba(255,250,235,${.12+Math.random()*.3})`;
+    ctx.beginPath();ctx.arc(Math.random()*size,Math.random()*size,(.6+Math.random()*1.8)*k,0,6.283);ctx.fill();
+  }
+  ctx.lineWidth=Math.max(1,k);ctx.strokeStyle='rgba(255,255,255,.16)';
+  for(let i=0;i<2;i++){
+    const x=Math.random()*size;ctx.beginPath();ctx.moveTo(x,0);ctx.quadraticCurveTo(x+(Math.random()*30-15)*k,size*.5,x+(Math.random()*16-8)*k,size);ctx.stroke();
+  }
+  ctx.restore();
+}
+function dateText(d){return `'${String(d.getFullYear()).slice(2)} ${d.getMonth()+1} ${d.getDate()}`}
+function stamp(ctx,size,d){
+  ctx.save();
+  ctx.font=`bold ${Math.round(size*.045)}px 'Courier New',ui-monospace,monospace`;ctx.textAlign='right';ctx.textBaseline='alphabetic';
+  ctx.shadowColor='#ff6a00';ctx.shadowBlur=size*.012;ctx.fillStyle='#ff9a2a';
+  ctx.fillText(dateText(d),size*.95,size*.95);
+  ctx.shadowBlur=0;ctx.fillStyle='rgba(255,210,150,.55)';ctx.fillText(dateText(d),size*.95,size*.95);
+  ctx.restore();
+}
+function newCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
+function frameIt(photo,size,kind,st,d,n){
+  if(kind==='none')return photo;
+  if(kind==='polaroid'){
+    const W=Math.round(size*1.14),H=Math.round(size*1.38),pad=Math.round(W*.07),inner=W-pad*2;
+    const c=newCanvas(W,H),x=c.getContext('2d');
+    const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#f7f2e8');g.addColorStop(1,'#ece5d6');
+    x.fillStyle=g;x.fillRect(0,0,W,H);
+    x.drawImage(photo,pad,pad,inner,inner);
+    x.strokeStyle='rgba(0,0,0,.18)';x.lineWidth=Math.max(1,size/540);x.strokeRect(pad,pad,inner,inner);
+    x.fillStyle='#4a3b52';x.textAlign='center';x.textBaseline='middle';
+    x.font=`700 ${Math.round(size*.062)}px Caveat,'Segoe Print','Bradley Hand',cursive`;
+    const when=d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+    x.fillText(when,W/2,pad+inner+(H-pad-inner)/2);
+    return c;
+  }
+  // film strip: black border with sprocket holes, an edge code and the frame number
+  const m=Math.round(size*.06),T=Math.round(size*.14),W=size+m*2,H=size+T*2;
+  const c=newCanvas(W,H),x=c.getContext('2d');
+  x.fillStyle='#141010';x.fillRect(0,0,W,H);
+  x.drawImage(photo,m,T,size,size);
+  const hw=size*.042,hh=size*.026,step=size*.085;
+  x.fillStyle='rgba(236,226,206,.88)';
+  for(let px=m*.5;px<W-hw;px+=step){
+    for(const cy of [T*.28,H-T*.28]){
+      const py=cy-hh/2;
+      x.beginPath();
+      if(x.roundRect)x.roundRect(px,py,hw,hh,hh*.3);else x.rect(px,py,hw,hh);
+      x.fill();
+    }
+  }
+  x.fillStyle='#e8913a';x.textBaseline='middle';x.font=`bold ${Math.round(size*.032)}px 'Courier New',ui-monospace,monospace`;
+  const ty=H-T*.62;
+  x.textAlign='left';x.fillText(`\u25B6 ${n}A`,m,ty);
+  x.textAlign='right';x.fillText(st.name.toUpperCase(),W-m,ty);
+  return c;
+}
+/* develop(): raw square canvas in, a finished framed print (canvas) out */
+function develop(raw,stockKey,opts){
+  const st=STOCKS[stockKey],size=raw.width,ctx=raw.getContext('2d',{willReadFrequently:true});
+  const img=ctx.getImageData(0,0,size,size);
+  grade(img.data,size,st);
+  ctx.putImageData(img,0,0);
+  lightLeak(ctx,size,st.leak);
+  dustAndScratches(ctx,size);
+  const when=new Date();
+  if(opts.date)stamp(ctx,size,when);
+  const kind=opts.frame==='auto'?st.frame:opts.frame;
+  return frameIt(raw,size,kind,st,when,opts.n);
+}
+
+/* ═══════════════ camera ═══════════════ */
+async function startCamera(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('This browser has no camera access. Use a photo instead.');return}
+  try{
+    stopCamera();
+    S.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:S.facing},width:{ideal:1280},height:{ideal:960}},audio:false});
+    video.srcObject=S.stream;
+    await video.play().catch(()=>{});
+    const tr=S.stream.getVideoTracks()[0],caps=tr&&tr.getCapabilities?tr.getCapabilities():{};
+    S.torch=!!caps.torch;
+    const used=tr&&tr.getSettings?tr.getSettings().facingMode:null;
+    if(used==='user'||used==='environment')S.facing=used;
+    $('#cam').dataset.facing=S.facing;
+    applyLive();setState('camera');
+  }catch(e){
+    const denied=e&&(e.name==='NotAllowedError'||e.name==='SecurityError');
+    toast(denied?'Camera blocked. Allow it in your browser, or use a photo.':'No camera found. Use a photo instead.');
+    setState('idle');
+  }
+}
+function stopCamera(){if(S.stream){S.stream.getTracks().forEach(t=>t.stop());S.stream=null}video.srcObject=null}
+function grabVideo(){
+  const vw=video.videoWidth,vh=video.videoHeight;if(!vw||!vh)return null;
+  const s=Math.min(vw,vh),sx=(vw-s)/2,sy=(vh-s)/2;
+  const c=newCanvas(SIZE,SIZE),x=c.getContext('2d',{willReadFrequently:true});
+  if(S.facing==='user'){x.translate(SIZE,0);x.scale(-1,1)}      // a selfie looks the way the screen showed it
+  x.drawImage(video,sx,sy,s,s,0,0,SIZE,SIZE);
+  return c;
+}
+async function flashOn(){
+  if(!prefs.flash)return async()=>{};
+  const tr=S.stream&&S.stream.getVideoTracks()[0];
+  if(S.facing==='environment'&&S.torch&&tr){
+    try{await tr.applyConstraints({advanced:[{torch:true}]});await sleep(280);return async()=>{try{await tr.applyConstraints({advanced:[{torch:false}]})}catch{}}}catch{}
+  }
+  const f=$('#flash');f.classList.add('hold');await sleep(260);   // no torch (or front camera): light the face with the screen
+  return async()=>f.classList.remove('hold');
+}
+
+/* ═══════════════ shooting ═══════════════ */
+async function shoot(){
+  if(S.busy)return;
+  if(S.roll.length>=ROLL){newRoll();return}
+  S.busy=true;S.cancel=false;setState('shooting');
+  const count=$('#count');
+  for(let t=prefs.timer;t>0;t--){
+    count.textContent=t;count.classList.remove('tick');void count.offsetWidth;count.classList.add('tick');
+    TetherUI.sfx.play('count');TetherUI.haptic(10);
+    await sleep(TICK);
+    if(S.cancel){count.classList.remove('tick');S.busy=false;setState('camera');return}
+  }
+  count.classList.remove('tick');
+  const off=await flashOn();
+  TetherUI.sfx.play('shutter');TetherUI.haptic([30,40,30]);
+  const cam=$('#cam'),fl=$('#flash');
+  fl.classList.remove('go');void fl.offsetWidth;fl.classList.add('go');
+  cam.classList.remove('snap');void cam.offsetWidth;cam.classList.add('snap');
+  const raw=grabVideo();
+  await off();
+  if(!raw){toast('Could not read the camera. Try again.');S.busy=false;setState('camera');return}
+  stopCamera();                                                  // free the camera and the memory while the print develops
+  await makePrint(raw);
+}
+async function makePrint(raw){
+  S.busy=true;
+  S.cur=-1;setState('result');
+  printEl.classList.remove('dev');printEl.classList.add('busy');
+  await sleep(60);                                               // let the "Developing..." card paint before the heavy work
+  try{
+    await ensureFont();
+    const n=S.roll.length+1;
+    const out=develop(raw,prefs.stock,{date:prefs.date,frame:prefs.frame,n});
+    const blob=await new Promise(res=>out.toBlob(res,'image/jpeg',.92));
+    if(!blob)throw new Error('could not encode the photo');
+    const tw=160,th=Math.round(160*out.height/out.width),tc=newCanvas(tw,th);
+    tc.getContext('2d').drawImage(out,0,0,tw,th);
+    S.roll.push({blob,thumb:tc.toDataURL('image/jpeg',.7),stock:prefs.stock,sent:false});
+    S.cur=S.roll.length-1;
+    showPrint(S.cur,true);
+    TetherUI.sfx.play('claim');
+  }catch(e){
+    console.error('develop failed',e);
+    toast('Could not develop that photo. Try again.');
+    printEl.classList.remove('busy');
+    setState('idle');
+  }finally{S.busy=false;renderActions()}     // buttons were drawn while still busy, so draw them again now
+}
+function showPrint(i,fresh){
+  const r=S.roll[i];if(!r)return;
+  S.cur=i;
+  if(S.url)URL.revokeObjectURL(S.url);
+  S.url=URL.createObjectURL(r.blob);
+  printImg.src=S.url;
+  printEl.classList.remove('busy','dev');
+  if(fresh&&!matchMedia('(prefers-reduced-motion: reduce)').matches){void printEl.offsetWidth;printEl.classList.add('dev')}
+  if(state()!=='result'){stopCamera();retro.dataset.state='result'}
+  renderActions();renderRoll();
+}
+let fontP=null;
+function ensureFont(){
+  if(!fontP)fontP=Promise.race([document.fonts?document.fonts.load("700 48px Caveat").catch(()=>0):Promise.resolve(),sleep(1500)]);
+  return fontP;
+}
+
+/* ═══════════════ photos from the gallery ═══════════════ */
+async function fromFile(file){
+  if(!file)return;
+  if(S.roll.length>=ROLL){newRoll();return}
+  let src=null,w=0,h=0;
+  try{
+    if(window.createImageBitmap){
+      try{src=await createImageBitmap(file,{imageOrientation:'from-image'})}catch{src=await createImageBitmap(file)}
+      w=src.width;h=src.height;
+    }else{
+      const url=URL.createObjectURL(file);
+      src=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=url});
+      w=src.naturalWidth;h=src.naturalHeight;URL.revokeObjectURL(url);
+    }
+  }catch(e){console.error('open photo failed',e);toast('That file could not be opened as a photo.');return}
+  const s=Math.min(w,h),sx=(w-s)/2,sy=(h-s)/2;
+  const c=newCanvas(SIZE,SIZE);c.getContext('2d',{willReadFrequently:true}).drawImage(src,sx,sy,s,s,0,0,SIZE,SIZE);
+  if(src.close)src.close();
+  stopCamera();
+  await makePrint(c);
+}
+
+/* ═══════════════ output: save, share, send to chat ═══════════════ */
+const curBlob=()=>S.roll[S.cur]&&S.roll[S.cur].blob;
+function save(){
+  const blob=curBlob();if(!blob)return;
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`tether-retrocam-${Date.now()}.jpg`;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  TetherUI.sfx.play('send');toast('Saved to your device');
+}
+async function share(){
+  const blob=curBlob();if(!blob)return;
+  const file=new File([blob],'retrocam.jpg',{type:'image/jpeg'});
+  try{await navigator.share({files:[file],title:'Retro Cam'})}catch(e){if(e&&e.name!=='AbortError')toast('Sharing is not available here')}
+}
+/* Sending behaves exactly like the Photo Booth: inside the home screen the CHAT sends it (same upload, same permissions,
+   retry on failure). Opened on its own, it signs in the same way the chat does and posts the message itself. */
+let _sb=null;
+function loadSupabase(){
+  return new Promise((res,rej)=>{
+    if(window.supabase)return res();
+    const s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
+    s.onload=()=>res();s.onerror=()=>rej(new Error('could not reach the server'));document.head.appendChild(s);
+  });
+}
+async function chatClient(){
+  if(_sb)return _sb;
+  await loadSupabase();
+  const sb=supabase.createClient(SU,SK);
+  let{data:{session}}=await sb.auth.getSession();
+  if(!session){const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;session=r.data.session}
+  const me=await sb.from('sessions').select('user_name').eq('auth_uid',session.user.id).limit(1);
+  if(me.error)throw me.error;
+  if(!me.data||!me.data[0]){const e=new Error('open the chat once on this phone first');e.step='identify';throw e}
+  sb.__me=me.data[0].user_name;
+  _sb=sb;return sb;
+}
+async function send(btn){
+  const blob=curBlob();if(!blob)return;
+  const r=S.roll[S.cur];
+  if(TetherUI.embedded){
+    btn.disabled=true;
+    try{
+      const file=new File([blob],'retrocam.jpg',{type:'image/jpeg'});
+      parent.postMessage({type:'tether:send-image',file},location.origin);
+      r.sent=true;TetherUI.sfx.play('win');TetherUI.haptic([20,50,20]);renderActions();
+    }catch(e){console.error(e);toast('Could not hand the photo to the chat');btn.disabled=false}
+    return;
+  }
+  btn.disabled=true;const label=btn.innerHTML;btn.innerHTML=TetherUI.icon('send')+' Sending';
+  let step='sign in';
+  try{
+    const sb=await chatClient();
+    step='upload';
+    const path=`chat_${Date.now()}.jpg`;
+    const up=await sb.storage.from('images').upload(path,blob,{contentType:'image/jpeg'});
+    if(up.error)throw up.error;
+    const url=sb.storage.from('images').getPublicUrl(path).data.publicUrl;
+    step='post to chat';
+    const ins=await sb.from('messages').insert({sender:sb.__me,content:null,image_url:url,reply_to:null,seen:false,reactions:{}}).select().single();
+    if(ins.error)throw ins.error;
+    r.sent=true;TetherUI.sfx.play('win');TetherUI.haptic([20,50,20]);toast('Sent to the chat');renderActions();
+  }catch(e){
+    console.error('retro cam send failed at',step,e);
+    toast(`Could not send (${e.step||step}): ${e.message||'try again'}`);
+    btn.disabled=false;btn.innerHTML=label;
+  }
+}
+async function deleteCur(){
+  const i=S.cur;if(i<0)return;
+  const ok=await TetherUI.confirm({title:'Delete this photo?',text:'It will be removed from your roll. A saved copy on your phone stays.',cancel:'Keep it',ok:'Delete'});
+  if(!ok)return;
+  S.roll.splice(i,1);S.cur=-1;
+  if(S.url){URL.revokeObjectURL(S.url);S.url=null}
+  setState('idle');
+}
+async function newRoll(){
+  if(S.roll.length){
+    const ok=await TetherUI.confirm({title:'Start a new roll?',text:'Photos from this roll that you have not saved or sent will be gone.',cancel:'Not yet',ok:'New roll'});
+    if(!ok)return;
+  }
+  S.roll=[];S.cur=-1;
+  if(S.url){URL.revokeObjectURL(S.url);S.url=null}
+  stopCamera();setState('idle');toast('Fresh roll loaded');
+}
+
+/* ═══════════════ screen ═══════════════ */
+function applyLive(){
+  const st=STOCKS[prefs.stock];
+  $('#cam').style.setProperty('--live',st.live);
+  $('#cam').style.setProperty('--leak',String(st.leakVar||0));
+  $('#osdStock').textContent=st.name.toUpperCase();
+  const sp=$('#stampPrev');sp.hidden=!prefs.date;sp.textContent=dateText(new Date());
+  $('#left').textContent=String(Math.max(0,ROLL-S.roll.length)).padStart(2,'0');
+}
+function buildTiles(){
+  $('#stocks').innerHTML=ORDER.map(k=>`<button type="button" class="tile" data-stock="${k}" aria-pressed="false"><span class="th"><i style="background:${STOCKS[k].swatch}"></i></span><span class="lb">${STOCKS[k].name}</span></button>`).join('');
+}
+function renderChips(){
+  const fr=FRAMES.find(f=>f[0]===prefs.frame)||FRAMES[0];
+  $('#chips').innerHTML=
+    `<button type="button" class="chip" data-opt="date" aria-pressed="${prefs.date}">Date stamp</button>`+
+    `<button type="button" class="chip" data-opt="flash" aria-pressed="${prefs.flash}">Flash ${prefs.flash?'on':'off'}</button>`+
+    `<button type="button" class="chip" data-opt="timer" aria-pressed="${prefs.timer>0}">Timer ${prefs.timer?prefs.timer+'s':'off'}</button>`+
+    `<button type="button" class="chip" data-opt="frame" aria-pressed="${prefs.frame!=='auto'}">${fr[1]}</button>`;
+}
+function syncTiles(){document.querySelectorAll('#stocks .tile').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stock===prefs.stock)))}
+function renderRoll(){
+  $('#roll').innerHTML=Array.from({length:ROLL},(_,i)=>{
+    const r=S.roll[i];
+    return r?`<button type="button" class="slot full${i===S.cur&&state()==='result'?' on':''}" data-i="${i}" aria-label="Photo ${i+1}" style="background-image:url(${r.thumb})">${i+1}</button>`:`<span class="slot" aria-hidden="true">${i+1}</span>`;
+  }).join('');
+  $('#left').textContent=String(Math.max(0,ROLL-S.roll.length)).padStart(2,'0');
+}
+function renderActions(){
+  const st=state(),ic=n=>TetherUI.icon(n),full=S.roll.length>=ROLL,cur=S.roll[S.cur];
+  const canShare=!!(navigator.canShare&&navigator.canShare({files:[new File([''],'x.jpg',{type:'image/jpeg'})]}));
+  acts.classList.toggle('many',st==='result');
+  acts.innerHTML=
+    st==='idle'?`<button class="btn go" data-act="camera">${ic('camera')} Open camera</button><button class="btn ghost" data-act="pick">${ic('image')} Use a photo</button>${S.roll.length?`<button class="btn sm ghost" data-act="newroll" aria-label="New roll" title="New roll">${ic('reset')}</button>`:''}`:
+    st==='camera'?`<button class="btn sm" data-act="flip" aria-label="Switch camera">${ic('swap')}</button>${full?`<button class="btn go" data-act="newroll">${ic('film')} Roll full: new roll</button>`:`<button class="btn shutter" data-act="shoot" aria-label="Take photo"></button>`}<button class="btn sm ghost" data-act="stop" aria-label="Close camera">${ic('close')}</button>`:
+    st==='shooting'?`<button class="btn ghost" data-act="cancel">${ic('close')} Cancel</button>`:
+    `<button class="btn ghost" data-act="again" aria-label="Back to the camera" title="Back to the camera">${ic('camera')}<span class="lbl"> Camera</span></button><button class="btn" data-act="save" aria-label="Save" title="Save">${ic('download')}<span class="lbl"> Save</span></button>${canShare?`<button class="btn ghost" data-act="share" aria-label="Share" title="Share">${ic('share')}<span class="lbl"> Share</span></button>`:''}<button class="btn go" data-act="send"${cur&&cur.sent?' disabled':''}${S.busy?' disabled':''}>${ic('send')} ${cur&&cur.sent?'Sent':'Send'}</button><button class="btn sm ghost" data-act="del">Delete</button>`;
+}
+acts.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act]');if(!b||b.disabled)return;
+  TetherUI.unlock();
+  ({camera:()=>startCamera(),pick:()=>$('#picker').click(),
+    flip:()=>{S.facing=S.facing==='user'?'environment':'user';savePrefs();startCamera()},
+    shoot,cancel:()=>{S.cancel=true},
+    stop:()=>{stopCamera();setState('idle')},
+    again:()=>startCamera(),
+    save,share,send:()=>send(b),del:deleteCur,newroll:newRoll})[b.dataset.act]();
+});
+$('#picker').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';fromFile(f)});
+$('#roll').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;TetherUI.sfx.play('tap');showPrint(+b.dataset.i,false)});
+$('#stocks').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-stock]');if(!b)return;
+  prefs.stock=b.dataset.stock;savePrefs();syncTiles();applyLive();
+  b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');TetherUI.sfx.play('tap');
+});
+$('#chips').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-opt]');if(!b)return;
+  const o=b.dataset.opt;
+  if(o==='date')prefs.date=!prefs.date;
+  else if(o==='flash'){prefs.flash=!prefs.flash;if(prefs.flash&&state()==='camera'&&S.facing==='environment'&&!S.torch)toast('No torch on this phone, so the screen will light up instead')}
+  else if(o==='timer')prefs.timer=TIMERS[(TIMERS.indexOf(prefs.timer)+1)%TIMERS.length];
+  else if(o==='frame')prefs.frame=FRAMES[(FRAMES.findIndex(f=>f[0]===prefs.frame)+1)%FRAMES.length][0];
+  savePrefs();renderChips();applyLive();TetherUI.sfx.play('tap');
+});
+
+// the camera light is never left on: switch off when the page is hidden, back on when you return
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+    if(state()==='shooting')S.cancel=true;
+    if(S.stream&&state()==='camera'){S.resume=true;stopCamera()}
+  }else if(S.resume){S.resume=false;if(state()==='camera')startCamera()}
+});
+
+buildTiles();renderChips();syncTiles();applyLive();setState('idle');
+TetherUI.onExit(()=>{stopCamera();if(S.url)URL.revokeObjectURL(S.url)});   // Exit: switch the camera off and free the photos
+TetherUI.mount({extras:[
+  `<details class="how"><summary>How it works</summary><ol><li>Pick a film stock. Each one has its own colours, grain and light leaks.</li><li>Open the camera and press the shutter. Use the timer or flash if you like.</li><li>The print develops in a few seconds. A roll holds ${ROLL} shots.</li><li>Save it, share it, or send it straight to the chat.</li></ol><p>Your roll lives on this page, so save or send the photos you want to keep.</p></details>`
+]});
+})();
+</script>
+</body>
+</html>

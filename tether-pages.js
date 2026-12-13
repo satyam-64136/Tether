@@ -77,10 +77,11 @@
     { file: 'bingo.html',       type: 'game', title: 'Bingo',            icon: 'g-bingo',   blurb: 'Pick your numbers, race to 5 lines', order: 50 },
     { file: 'scribble.html',    type: 'game', title: 'Scribble',         icon: 'g-scribble', blurb: 'Draw it, guess it',        order: 60 },
     { file: 'photobooth.html',  type: 'tool', title: 'Photo Booth',      icon: 'g-booth',   blurb: 'Film looks, live lenses & collages', order: 10, action: 'Open' },
+    { file: 'retrocam.html',    type: 'tool', title: 'Retro Cam',        icon: 'film',      blurb: 'Film stocks, date stamp & instant prints', order: 15, action: 'Open' },
   ];
   const SECTION_LABEL = { game: 'Games', tool: 'Extras' };
   const SECTION_ORDER = ['game', 'tool'];
-  const CACHE_KEY = 'tether:pages:v3';   // bumped: the page list now comes from pages.json
+  const CACHE_KEY = 'tether:pages:v4';   // bumped: new menu layout and the Retro Cam entry
   const TTL_MS = 6 * 60 * 60 * 1000;
   const SHARED_ASSETS = ['games.css', 'games-ui.js', 'games-live.js'];
 
@@ -188,18 +189,22 @@
     for (const k of keys) {
       const sec = document.createElement('div');
       const ttl = document.createElement('div'); ttl.className = 'msec-ttl'; ttl.textContent = k; sec.appendChild(ttl);
-      groups.get(k).items.forEach((p, i) => {
+      const grid = document.createElement('div'); grid.className = 'tp-grid';
+      groups.get(k).items.forEach((p) => {
         const b = document.createElement('button');
-        b.type = 'button'; b.className = 'wg-menu-btn tp-btn'; b.dataset.file = p.file;
-        if (i) b.style.marginTop = '8px';
+        b.type = 'button'; b.className = 'tp-tile'; b.dataset.file = p.file;
         const verb = p.action !== undefined && p.action !== '' ? p.action : (p.type === 'game' ? 'Play' : '');
+        b.setAttribute('aria-label', (verb ? verb + ' ' : '') + p.title + (p.blurb ? '. ' + p.blurb : ''));
+        if (p.blurb) b.title = p.blurb;
         const ico = document.createElement('span'); ico.className = 'tp-ico'; ico.innerHTML = iconSvg(p.icon);
-        const txt = document.createElement('span'); txt.className = 'tp-txt'; txt.textContent = (verb ? verb + ' ' : '') + p.title;
+        const txt = document.createElement('span'); txt.className = 'tp-txt';
+        const name = document.createElement('b'); name.textContent = p.title; txt.appendChild(name);
         if (p.blurb) { const s = document.createElement('small'); s.textContent = p.blurb; txt.appendChild(s); }
         b.append(ico, txt);
         b.addEventListener('click', () => open(p.file, p.title));
-        sec.appendChild(b);
+        grid.appendChild(b);
       });
+      sec.appendChild(grid);
       host.appendChild(sec);
     }
   }
@@ -233,9 +238,17 @@
   /* ───────────── overlay ───────────── */
   const css = document.createElement('style');
   css.textContent = `
-  .tp-btn .tp-ico{display:grid;place-items:center;flex:none;width:20px;color:var(--accent)}
-  .tp-btn .tp-txt{display:flex;flex-direction:column;align-items:flex-start;text-align:left;line-height:1.25}
-  .tp-btn .tp-txt small{font-size:11px;font-weight:500;color:var(--text2);margin-top:1px}
+  .tp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .tp-tile{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 10px;border-radius:14px;cursor:pointer;text-align:left;
+    background:linear-gradient(135deg,rgba(255,111,168,.12),rgba(155,127,255,.12));border:1px solid rgba(155,127,255,.26);
+    color:var(--text);font-family:'Geist',sans-serif;-webkit-tap-highlight-color:transparent;
+    transition:transform .15s cubic-bezier(.34,1.56,.64,1),background .15s}
+  .tp-tile:active{transform:scale(.96);background:linear-gradient(135deg,rgba(255,111,168,.22),rgba(155,127,255,.22))}
+  .tp-tile .tp-ico{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:10px;background:rgba(var(--accent-rgb),.14);color:var(--accent)}
+  .tp-tile .tp-ico svg{width:18px;height:18px}
+  .tp-tile .tp-txt{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+  .tp-tile .tp-txt b{font-size:12.5px;font-weight:600;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .tp-tile .tp-txt small{font-size:10.5px;font-weight:500;color:var(--text2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tp-ov{position:fixed;inset:0;z-index:5000;visibility:hidden;pointer-events:none;--tp-paper:#fff4e6;--tp-ink:#3b2a45}
   .tp-ov.dark{--tp-paper:#241a2d;--tp-ink:#fff1e4}
   .tp-ov.on{visibility:visible;pointer-events:auto}

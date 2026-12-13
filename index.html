@@ -12,6 +12,7 @@
 <!-- Apple touch icon — uses a generated SVG data URI as fallback so no 404 -->
 <link rel="apple-touch-icon" href="icon.png"/>
 <link rel="icon" href="icon.png" type="image/png"/>
+<link rel="preload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" as="script"/>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet"/>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -1382,82 +1383,14 @@ html,body{
   cursor:pointer;transition:opacity 0.15s;
 }
 .install-btn:active{opacity:0.8}
+/* Loader: the ASCII portrait intro (tether-intro.js) draws itself inside this */
 #ldr{
   position:fixed;inset:0;z-index:9999;
-  background:var(--bg);
+  background:#0e0e14; /* the intro is always dark, whatever the app theme */
   display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:0;
-  transition:opacity 1.2s ease;
+  transition:opacity 0.45s ease;
 }
 #ldr.off{opacity:0;pointer-events:none}
-
-/* Soft ambient glow behind everything */
-#ldr::before{
-  content:'';
-  position:absolute;
-  width:320px;height:320px;border-radius:50%;
-  background:radial-gradient(circle,rgba(var(--accent-rgb),0.12) 0%,transparent 70%);
-  animation:ldrPulse 3s ease-in-out infinite;
-  pointer-events:none;
-}
-@keyframes ldrPulse{
-  0%,100%{transform:scale(0.9);opacity:0.5}
-  50%{transform:scale(1.1);opacity:1}
-}
-
-.ldr-name{
-  font-family:'DM Serif Display',serif;
-  font-style:italic;
-  font-size:72px;
-  color:var(--accent);
-  line-height:1;
-  opacity:0;
-  letter-spacing:-1px;
-  animation:ldrBreathIn 1.4s cubic-bezier(.2,1,.3,1) 0.3s forwards;
-  position:relative;z-index:1;
-}
-
-.ldr-quote{
-  font-family:'DM Serif Display',serif;
-  font-style:italic;
-  font-size:14px;
-  color:var(--text2);
-  max-width:230px;
-  text-align:center;
-  line-height:1.8;
-  margin-top:18px;
-  opacity:0;
-  letter-spacing:0.2px;
-  animation:ldrGlowIn 1.6s ease 1.2s forwards;
-  position:relative;z-index:1;
-}
-
-.ldots{
-  display:flex;gap:9px;
-  margin-top:48px;
-  opacity:0;
-  animation:ldrFadeUp 0.8s ease 2.2s forwards;
-  position:relative;z-index:1;
-}
-.ldots span{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:ldp 1.6s ease infinite}
-.ldots span:nth-child(2){animation-delay:0.22s;background:rgba(var(--accent-rgb),0.6)}
-.ldots span:nth-child(3){animation-delay:0.44s;background:rgba(var(--accent-rgb),0.35)}
-@keyframes ldp{0%,80%,100%{transform:scale(0.5);opacity:0.25}40%{transform:scale(1);opacity:1}}
-
-@keyframes ldrBreathIn{
-  0%{opacity:0;transform:scale(0.92) translateY(8px);filter:blur(4px)}
-  60%{opacity:1;transform:scale(1.02) translateY(-2px);filter:blur(0)}
-  100%{opacity:1;transform:scale(1) translateY(0);filter:blur(0)}
-}
-@keyframes ldrGlowIn{
-  0%{opacity:0;transform:translateY(6px)}
-  40%{opacity:0.6}
-  100%{opacity:1;transform:translateY(0)}
-}
-@keyframes ldrFadeUp{
-  from{opacity:0;transform:translateY(8px)}
-  to{opacity:1;transform:translateY(0)}
-}
 
 /* Save media button */
 .media-save-btn{
@@ -1614,6 +1547,26 @@ html,body{
 .wg-dots span:nth-child(3){animation-delay:0.3s}
 @keyframes wgDotPulse{0%,100%{opacity:0.3;transform:scale(0.8)}50%{opacity:1;transform:scale(1.15)}}
 
+
+/* ── Notification check ── */
+.ndoc{position:fixed;inset:0;z-index:7000;display:grid;place-items:center;padding:18px;background:rgba(20,8,24,.55);backdrop-filter:blur(6px)}
+.ndoc[hidden]{display:none}
+.ndoc-card{width:min(100%,380px);max-height:88vh;overflow:auto;border-radius:20px;padding:16px;background:var(--menu-bg,var(--bg));border:1px solid var(--border2);color:var(--text);font-family:'Geist',sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.ndoc-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.ndoc-hd h4{font-size:16px;font-weight:700;margin:0}
+.ndoc-x{background:none;border:0;color:var(--text2);font:600 13px 'Geist',sans-serif;padding:6px 8px;cursor:pointer}
+.ndoc-row{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--border)}
+.ndoc-row:first-child{border-top:0}
+.ndoc-row i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:5px;background:#e0a030}
+.ndoc-row i.ok{background:#3fae6e}.ndoc-row i.bad{background:#d9534f}.ndoc-row i.warn{background:#e0a030}
+.ndoc-row b{display:block;font-size:13px;font-weight:600}
+.ndoc-row span{display:block;font-size:12px;color:var(--text2);margin-top:2px;line-height:1.35}
+.ndoc-msg{min-height:1.2em;margin:10px 0 0;font-size:12.5px;line-height:1.4;color:var(--text)}
+.ndoc-acts{display:flex;gap:8px;margin-top:12px}
+.ndoc-acts button{flex:1;padding:11px 10px;border-radius:12px;border:1px solid var(--border2);background:var(--glass2);color:var(--text);font:600 13px 'Geist',sans-serif;cursor:pointer}
+.ndoc-acts button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.ndoc-acts button[disabled]{opacity:.55}
+.ndoc-note{margin:12px 0 0;font-size:11.5px;line-height:1.4;color:var(--text2)}
 </style>
 </head>
 <body>
@@ -1859,6 +1812,9 @@ html,body{
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         <span id="notif-btn-txt">Enable Notifications</span>
       </button>
+      <button class="notif-toggle-btn" id="ndoc-open" type="button" onclick="openNotifDoctor()" style="margin-top:8px">
+        <span>Check notifications</span>
+      </button>
     </div>
 
   </div>
@@ -2058,6 +2014,18 @@ html,body{
 </div>
 
 <div id="toast"></div>
+<div id="ndoc" class="ndoc" hidden>
+  <div class="ndoc-card" role="dialog" aria-modal="true" aria-label="Notification check">
+    <div class="ndoc-hd"><h4>Notification check</h4><button type="button" class="ndoc-x" onclick="closeNotifDoctor()">Close</button></div>
+    <div class="ndoc-rows" id="ndocRows"><div class="ndoc-row"><i class="warn"></i><div><b>Checking...</b></div></div></div>
+    <p class="ndoc-msg" id="ndocMsg" role="status"></p>
+    <div class="ndoc-acts">
+      <button type="button" id="ndocTest" onclick="notifTest()">Show a test notification</button>
+      <button type="button" id="ndocFix" class="primary" onclick="notifFix()">Fix notifications</button>
+    </div>
+    <p class="ndoc-note">The test only checks that this phone can show a notification. If it appears but real messages never arrive while the app is closed, the problem is on the server side (see the docs, push section).</p>
+  </div>
+</div>
 
 <script>
 const SU='https://ggfxdeuwifmqulyhchtv.supabase.co';
@@ -2207,24 +2175,6 @@ function isVideoUrl(url){
       _bootSettled=true;
     }
     catch(e){_bootSettled=true;showFatal('Failed to connect: '+(e&&e.message?e.message:'unknown error'));return;}
-    // ── SPLASH QUOTES ──
-(function(){
-  const quotes=[
-    "tether: an invisible thread that keeps two souls from drifting apart",
-    "tethered — not trapped, just too connected to let go",
-    "a tether doesn't hold you back. it holds you together.",
-    "a tether is the distance between two people who refuse to let go",
-    "some connections don't need words. just a tether, and trust."
-  ];
-  const el=document.getElementById('ldr-quote');
-  if(el){
-    // Pick next quote in rotation, stored in localStorage
-    const idx=(parseInt(localStorage.getItem('us_quote_idx')||'0'))%quotes.length;
-    el.textContent=quotes[idx];
-    localStorage.setItem('us_quote_idx', (idx+1)%quotes.length);
-  }
-})();
-
 boot();
   };
   s.onerror=()=>{
@@ -2301,6 +2251,11 @@ if('serviceWorker'in navigator){
   navigator.serviceWorker.addEventListener('message',e=>{
     if(e.data?.type==='DO_RING'){
       showRingOverlay(e.data.from||'someone');
+    }
+    // A newer version of the app was published. The phone already has it saved; switch to it
+    // quietly the next time the app goes to the background, never while someone is using it.
+    if(e.data?.type==='NEW_VERSION'){
+      document.addEventListener('visibilitychange',()=>{ if(document.hidden) window.location.reload(); },{once:true});
     }
   });
 }
@@ -5553,12 +5508,17 @@ async function toggleNotifications(){
 let _pushToastShown=false;     // say a problem once per visit, not on every retry
 const _withTimeout=(p,ms,msg)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(msg)),ms))]);
 
-async function subscribeToSWPush(){
-  if(!('serviceWorker'in navigator)||!('PushManager'in window)||!CU)return;
+async function subscribeToSWPush(force){
+  if(!('serviceWorker'in navigator)||!('PushManager'in window)||!CU)return {ok:false,error:{message:'not supported here, or not signed in'}};
   try{
     // .ready never settles if the worker failed to register, so don't wait forever
     const reg=await _withTimeout(navigator.serviceWorker.ready,10000,'service worker not ready');
     let sub=await reg.pushManager.getSubscription();
+    if(force){                       // "Fix notifications": throw away the old registration and make a fresh one
+      if(sub){try{await sub.unsubscribe();}catch(e){}}
+      sub=null;
+      localStorage.removeItem('us_push_saved');localStorage.removeItem('us_push_vapid_key');
+    }
 
     // Track which VAPID key a subscription was created with. If the app's key
     // has changed since (e.g. rotating a leaked key, like happened here), any
@@ -5581,7 +5541,7 @@ async function subscribeToSWPush(){
     // Already saved for this person on this device recently? Then there is nothing to send, and nothing to fail.
     const want=CU+'|'+sub.endpoint;
     const [savedKey,savedAt]=(localStorage.getItem('us_push_saved')||'').split('@');
-    if(savedKey===want&&Date.now()-(+savedAt||0)<12*3600*1000)return;
+    if(!force&&savedKey===want&&Date.now()-(+savedAt||0)<2*3600*1000)return {ok:true,cached:true};
 
     // Save it. The server function checks which person this device is logged in as and writes only that
     // person's row, so it does not depend on the table's row-level-security rules (an upsert needs insert,
@@ -5610,12 +5570,77 @@ async function subscribeToSWPush(){
           toast("Couldn't save notification settings. Will try again next time.");
         }
       }
-    }else{
-      localStorage.setItem('us_push_saved',want+'@'+Date.now());
+      return {ok:false,error};
     }
+    localStorage.setItem('us_push_saved',want+'@'+Date.now());
+    return {ok:true};
   }catch(e){
     console.warn('Push subscription failed:',e);
+    return {ok:false,error:e};
   }
+}
+
+// ── NOTIFICATION CHECK ──
+// Walks the same chain a real push takes and shows which link is broken. Nothing here sends anything to the other person.
+const _b64u=buf=>{let s='';const a=new Uint8Array(buf);for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
+async function notifChecks(){
+  const rows=[];const add=(label,state,detail)=>rows.push({label,state,detail:detail||''});
+  const supported=('Notification'in window)&&('serviceWorker'in navigator)&&('PushManager'in window);
+  add('This browser can do push',supported?'ok':'bad',supported?'':'Open Tether from its home-screen icon. On iPhone it must be added to the Home Screen first.');
+  if(!supported)return rows;
+  const perm=Notification.permission;
+  add('Permission',perm==='granted'?'ok':perm==='denied'?'bad':'warn',
+    perm==='granted'?'Allowed':perm==='denied'?'Blocked. Open phone Settings, Apps, Tether, Notifications and turn them on.':'Not asked yet. Tap Fix notifications to allow.');
+  add('Signed in as',CU?'ok':'bad',CU||'Nobody. Sign in first.');
+  let reg=null;try{reg=await _withTimeout(navigator.serviceWorker.ready,6000,'timeout');}catch(e){}
+  add('Service worker',reg&&reg.active?'ok':'bad',reg&&reg.active?(navigator.serviceWorker.controller?'Running':'Running (reload the app once so it takes over)'):'Not running. Close and reopen the app.');
+  if(!reg)return rows;
+  let sub=null;try{sub=await reg.pushManager.getSubscription();}catch(e){}
+  add('Push registration on this phone',sub?'ok':'bad',sub?('Registered with '+new URL(sub.endpoint).host):'None yet. Tap Fix notifications.');
+  if(sub){
+    let same=null;try{const k=sub.options&&sub.options.applicationServerKey;if(k)same=_b64u(k)===VAPID_PUBLIC_KEY;}catch(e){}
+    add('Registered with this app\'s key',same===null?'warn':same?'ok':'bad',same===null?'This browser does not say which key was used.':same?'Matches':'Made with an older key, so the server cannot reach it. Tap Fix notifications.');
+    const savedFor=(localStorage.getItem('us_push_saved')||'').split('@')[0];
+    const saved=savedFor===(CU+'|'+sub.endpoint);
+    add('Saved on the server',saved?'ok':'warn',saved?('Saved for '+CU):'Not confirmed. Tap Fix notifications.');
+  }
+  return rows;
+}
+const _ndocMsg=t=>{const m=document.getElementById('ndocMsg');if(m)m.textContent=t||'';};
+async function runNotifDoctor(){
+  const host=document.getElementById('ndocRows');
+  const rows=await notifChecks();
+  host.innerHTML=rows.map(r=>'<div class="ndoc-row"><i class="'+r.state+'"></i><div><b>'+r.label+'</b>'+(r.detail?'<span>'+r.detail+'</span>':'')+'</div></div>').join('');
+}
+function openNotifDoctor(){
+  const d=document.getElementById('ndoc');d.hidden=false;_ndocMsg('');
+  document.getElementById('ndocRows').innerHTML='<div class="ndoc-row"><i class="warn"></i><div><b>Checking...</b></div></div>';
+  runNotifDoctor();
+}
+function closeNotifDoctor(){document.getElementById('ndoc').hidden=true;}
+async function notifTest(){
+  const b=document.getElementById('ndocTest');b.disabled=true;_ndocMsg('');
+  try{
+    if(!('Notification'in window)||Notification.permission!=='granted'){_ndocMsg('Allow notifications first: tap Fix notifications.');return;}
+    const reg=await _withTimeout(navigator.serviceWorker.ready,6000,'service worker not ready');
+    await reg.showNotification('Tether',{body:'Test: this phone can show Tether notifications.',icon:'icon.png',tag:'us-test'});
+    _ndocMsg('Sent. Pull down your notification shade. If nothing shows, turn notifications on for Tether in phone Settings, and check Do Not Disturb.');
+  }catch(e){_ndocMsg('Could not show it: '+(e.message||e));}
+  finally{b.disabled=false;}
+}
+async function notifFix(){
+  const b=document.getElementById('ndocFix');b.disabled=true;_ndocMsg('Working...');
+  try{
+    if('Notification'in window&&Notification.permission==='default'){
+      const r=await Notification.requestPermission();updateNotifBtn();
+      if(r!=='granted'){_ndocMsg('Permission was not given, so notifications cannot be turned on.');return;}
+    }
+    if(Notification.permission==='denied'){_ndocMsg('Notifications are blocked for Tether. Open phone Settings, Apps, Tether, Notifications and turn them on, then tap this again.');return;}
+    const res=await subscribeToSWPush(true);
+    if(res&&res.ok)_ndocMsg('Done. This phone is registered. Close the app, then ask the other person to send you a message.');
+    else{const e=res&&res.error;_ndocMsg('Could not finish: '+((e&&(e.message||e.code))||'unknown problem')+'. Tell Satyam this exact line.');}
+  }catch(e){_ndocMsg('Could not finish: '+(e.message||e));}
+  finally{b.disabled=false;runNotifDoctor();}
 }
 
 // Tear down push delivery for whoever was logged in on this device —

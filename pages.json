@@ -20,6 +20,16 @@
     "section": ""
   },
   {
+    "file": "retrocam.html",
+    "type": "tool",
+    "title": "Retro Cam",
+    "icon": "film",
+    "blurb": "Film stocks, date stamp & instant prints",
+    "order": 15,
+    "action": "Open",
+    "section": ""
+  },
+  {
     "file": "tictactoe.html",
     "type": "game",
     "title": "Tic Tac Toe",
