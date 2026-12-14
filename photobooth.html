@@ -38,6 +38,9 @@ body[data-game="booth"]{--tint:var(--peach);--tint2:var(--lilac)}
 }
 .idle .big{display:grid;place-items:center;inline-size:5rem;block-size:5rem;border-radius:1.6rem;background:var(--butter);color:var(--plum);border:var(--bw) solid var(--line);box-shadow:0 var(--lift) 0 var(--shadow);rotate:-4deg}
 .idle .big .i{inline-size:2.6rem;block-size:2.6rem}
+.idle .big.art{inline-size:8.5rem;block-size:8.5rem;border-radius:0;background:none;border:0;box-shadow:none}
+.idle .big.art img{display:block;inline-size:100%;block-size:100%;object-fit:contain;filter:drop-shadow(0 0 1px rgb(255 255 255/.9)) drop-shadow(0 .12rem .15rem rgb(0 0 0/.25))}
+@media (max-height:700px){ .idle .big.art{inline-size:5.5rem;block-size:5.5rem} }
 .idle h2{font-size:1.5rem;color:var(--text)}
 .idle p{font-size:.92rem;max-inline-size:17rem}
 
@@ -158,7 +161,7 @@ body[data-game="booth"]{--tint:var(--peach);--tint2:var(--lilac)}
       <span class="sr-only">Back to Tether</span>
     </a>
     <div class="brand">
-      <span class="ic" aria-hidden="true"><svg class="i"><use href="#i-g-booth"/></svg></span>
+      <span class="ic art" aria-hidden="true"><img src="icons/photobooth.webp" alt="" width="64" height="64" decoding="async"></span>
       <h1>Photo Booth</h1>
     </div>
     <div style="width:2.75rem"></div>
@@ -171,7 +174,7 @@ body[data-game="booth"]{--tint:var(--peach);--tint2:var(--lilac)}
         <span class="float f2" aria-hidden="true"><svg viewBox="-22 -22 44 44"><path d="M0-19L5.6-6.6 19-5.9 8.8 3.4 11.8 17 0 10 -11.8 17 -8.8 3.4 -19-5.9 -5.6-6.6Z"/></svg></span>
         <span class="float f3" aria-hidden="true"><svg viewBox="-22 -22 44 44"><path d="M0-19L5.6-6.6 19-5.9 8.8 3.4 11.8 17 0 10 -11.8 17 -8.8 3.4 -19-5.9 -5.6-6.6Z"/></svg></span>
         <span class="float f4" aria-hidden="true"><svg viewBox="-30 -24 60 44"><path d="M0 15C-27-2-15-21 0-8C15-21 27-2 0 15Z"/></svg></span>
-        <span class="big" aria-hidden="true"><svg class="i"><use href="#i-camera"/></svg></span>
+        <span class="big art" aria-hidden="true"><img src="icons/photobooth.webp" alt="" width="256" height="256" decoding="async"></span>
         <h2>Say cheese!</h2>
         <p>Pick a layout, a look and a lens, then take four photos or use ones you already have.</p>
       </div>

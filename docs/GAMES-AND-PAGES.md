@@ -50,7 +50,7 @@ If `pages.json` is missing, `tether-pages.js` falls back, in order, to asking Gi
 
 The options menu lists pages like a phone home screen: a three-column grid of rounded icon tiles with the page name underneath, one grid for Games and one for Extras. Eight pages take three short rows instead of a long scrolling list. The blurb is not shown on the tile but stays as its tooltip and screen-reader label. The look lives in `tether-pages.js` (the `tp-grid` and `tp-tile` styles), so it applies to every page the menu discovers.
 
-**Artwork.** A tile shows the page's line icon until a picture exists. If `icons/<page name>.png` is present (for example `icons/wildguess.png` for `wildguess.html`) it replaces the line icon, one page at a time. A missing picture is remembered for a few hours so the menu does not keep asking for it. How to make the pictures is in [ICON-PROMPTS.md](ICON-PROMPTS.md).
+**Artwork.** Every page has a picture in `icons/<page name>.webp` (for example `icons/wildguess.webp` for `wildguess.html`): a 256 by 256 transparent WebP of about 10 KB. The menu tile shows it with no plate behind it, and the same picture is used in the header of that page and on the start screens of Photo Booth and Retro Cam. A page without a picture keeps its line icon in the menu, and a missing picture is remembered for a few hours so the menu does not keep asking for it. The pictures are kept on the phone from the first install (they are in the service worker's list of files). They are WebP rather than SVG on purpose: a traced SVG of a detailed drawing is megabytes of tiny paths, which a weak phone has to redraw, while a small WebP is drawn once. How to make the pictures is in [ICON-PROMPTS.md](ICON-PROMPTS.md).
 
 ### Opening and closing
 

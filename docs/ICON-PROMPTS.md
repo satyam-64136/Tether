@@ -11,7 +11,9 @@ Prompts for an image generation tool, one per icon, written to match the look of
 5. Run `pip install pillow` once, then `python tools/make_icons.py`.
 6. Commit `icon.png`, `icons/` and `manifest.json`. Phones pick the new icons up the next time the app opens.
 
-The menu uses a page's picture only if `icons/<page name>.png` exists, so you can add them one at a time. Pages without a picture keep their line icon.
+A page picture is used only if `icons/<page name>.webp` exists, so you can add them one at a time. Pages without a picture keep their line icon in the menu. Transparent backgrounds are kept, and empty margin is trimmed so every picture fills its tile the same way.
+
+Do not commit huge SVG files: a traced SVG of a detailed picture is megabytes of tiny paths, which is much heavier to draw than a 10 KB WebP at the size the app shows it.
 
 ## Style paragraph
 
@@ -123,7 +125,7 @@ Subject: a vintage 35mm film camera seen from the front, chunky, with a round le
 | `app.png` | `icons/icon-192.png`, `icons/icon-512.png` | App install icon |
 | `app-maskable.png` or `app.png` | `icons/icon-maskable-512.png` | Android adaptive icon (cropped to a circle or squircle) |
 | `badge.png` | `icons/badge-96.png` | Small status-bar icon on Android notifications |
-| `<page>.png` | `icons/<page>.png` (256) | The tile in the options menu |
+| `<page>.png` or `.webp` | `icons/<page>.webp` (256, about 10 KB each) | The tile in the options menu, the header of that page and the start screens of Photo Booth and Retro Cam |
 
 The script also rewrites the icon list in `manifest.json`. A missing source picture is simply skipped.
 

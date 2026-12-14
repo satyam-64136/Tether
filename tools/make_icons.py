@@ -7,7 +7,8 @@ Put the generated images in  icons/src/  with these names (all optional, it does
     app-maskable.png   the same icon with extra empty margin (optional, made from app.png if missing)
     badge.png          the notification badge: a plain white shape on black or transparent (optional)
     wildguess.png  tictactoe.png  whoami.png  dotsandboxes.png  bingo.png  scribble.png
-    photobooth.png  retrocam.png        one square picture per page for the menu
+    photobooth.png  retrocam.png        one picture per page for the menu and the page headers
+                                        (PNG or WebP; transparent backgrounds are kept)
 
 Run from the repository folder:
 
@@ -37,6 +38,23 @@ def square(img):
     w, h = img.size
     s = min(w, h)
     return img.crop(((w - s) // 2, (h - s) // 2, (w - s) // 2 + s, (h - s) // 2 + s))
+
+
+def fit_art(img, size=256, pad=0.05):
+    """Trim empty margin, centre the drawing on a transparent square and leave a little air around it."""
+    img = img.convert("RGBA")
+    box = img.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
+    transparent = img.getchannel("A").getextrema()[0] < 250
+    if box:
+        img = img.crop(box)
+    if not transparent:
+        pad = 0                                   # a full-bleed picture should fill its tile
+    inner = int(size * (1 - 2 * pad))
+    scale = inner / max(img.size)
+    img = img.resize((max(1, round(img.width * scale)), max(1, round(img.height * scale))), LANCZOS)
+    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    canvas.paste(img, ((size - img.width) // 2, (size - img.height) // 2), img)
+    return canvas
 
 
 def save(img, path, size):
@@ -89,15 +107,17 @@ def main():
     else:
         print("No badge.png, skipping the notification badge (Android uses a default).")
 
-    print("Menu pictures")
+    print("Page pictures (menu tiles and page headers)")
     found = 0
     for name in PAGES:
-        p = SRC / f"{name}.png"
-        if p.exists():
-            save(square(Image.open(p).convert("RGB")), OUT / f"{name}.png", 256)
+        p = next((q for q in (SRC / f"{name}.png", SRC / f"{name}.webp") if q.exists()), None)
+        if p:
+            dest = OUT / f"{name}.webp"
+            fit_art(Image.open(p)).save(dest, "WEBP", quality=86, method=6, alpha_quality=90)
+            print(f"  wrote {dest.relative_to(ROOT)}  (256x256, {dest.stat().st_size // 1024} KB)")
             found += 1
     if not found:
-        print("  none found, the menu keeps its line icons")
+        print("  none found, pages keep their line icons")
 
     if {"192", "512", "maskable"} <= made_manifest:
         mp = ROOT / "manifest.json"

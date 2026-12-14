@@ -37,6 +37,9 @@ body[data-game="retro"]{--tint:var(--butter);--tint2:var(--peach)}
 }
 .idle .big{display:grid;place-items:center;inline-size:5rem;block-size:5rem;border-radius:1.6rem;background:var(--butter);color:var(--plum);border:var(--bw) solid var(--line);box-shadow:0 var(--lift) 0 var(--shadow);animation:bobble 3.2s ease-in-out infinite}
 .idle .big .i{inline-size:2.6rem;block-size:2.6rem}
+.idle .big.art{inline-size:8.5rem;block-size:8.5rem;border-radius:0;background:none;border:0;box-shadow:none}
+.idle .big.art img{display:block;inline-size:100%;block-size:100%;object-fit:contain;filter:drop-shadow(0 0 1px rgb(255 255 255/.9)) drop-shadow(0 .12rem .15rem rgb(0 0 0/.25))}
+@media (max-height:700px){ .idle .big.art{inline-size:5.5rem;block-size:5.5rem} }
 .idle h2{font-size:1.5rem;color:var(--text)}
 .idle p{font-size:.92rem;max-inline-size:17rem}
 @keyframes bobble{50%{translate:0 -.3rem;rotate:-3deg}}
@@ -139,7 +142,7 @@ body[data-game="retro"]{--tint:var(--butter);--tint2:var(--peach)}
       <span class="sr-only">Back to Tether</span>
     </a>
     <div class="brand">
-      <span class="ic" aria-hidden="true"><svg class="i"><use href="#i-film"/></svg></span>
+      <span class="ic art" aria-hidden="true"><img src="icons/retrocam.webp" alt="" width="64" height="64" decoding="async"></span>
       <h1>Retro Cam</h1>
     </div>
     <div style="width:2.75rem"></div>
@@ -148,7 +151,7 @@ body[data-game="retro"]{--tint:var(--butter);--tint2:var(--peach)}
   <main class="retro" id="retro" data-state="idle">
     <div class="viewport">
       <div class="idle" id="idle">
-        <span class="big" aria-hidden="true"><svg class="i"><use href="#i-film"/></svg></span>
+        <span class="big art" aria-hidden="true"><img src="icons/retrocam.webp" alt="" width="256" height="256" decoding="async"></span>
         <h2>Load a roll</h2>
         <p>Twelve shots per roll. Pick a film stock, shoot, and watch each print develop. Save the ones you love.</p>
       </div>

@@ -1,4 +1,4 @@
-const CACHE = 'us-v17';
+const CACHE = 'us-v18';
 // Where the app lives, worked out from this file's own address instead of being typed in:
 //   https://you.github.io/Tether/sw.js  ->  BASE = '/Tether'   (a project page)
 //   https://tether.example.com/sw.js    ->  BASE = ''          (the site root, e.g. a custom domain)
@@ -16,7 +16,8 @@ function appUrl(u) {
     return `${self.location.origin}${BASE}/${page}${x.search}${x.hash}`;
   } catch (e) { return `${BASE}/`; }
 }
-const ASSETS = [`${BASE}/`, `${BASE}/index.html`, `${BASE}/manifest.json`, `${BASE}/icon.png`, `${BASE}/games.css`, `${BASE}/games-ui.js`, `${BASE}/games-live.js`, `${BASE}/tether-pages.js`, `${BASE}/tether-intro.js`, `${BASE}/pages.json`];
+const ASSETS = [`${BASE}/`, `${BASE}/index.html`, `${BASE}/manifest.json`, `${BASE}/icon.png`, `${BASE}/games.css`, `${BASE}/games-ui.js`, `${BASE}/games-live.js`, `${BASE}/tether-pages.js`, `${BASE}/tether-intro.js`, `${BASE}/pages.json`,
+  ...['wildguess','tictactoe','whoami','dotsandboxes','bingo','scribble','photobooth','retrocam'].map(n => `${BASE}/icons/${n}.webp`)];
 
 // Third-party files the app needs at start-up. They are kept on the phone too, so opening the app
 // never waits on the network for them (these hosts all allow CORS, so the copies are normal, small, cacheable responses).

@@ -171,7 +171,7 @@
     const t = p.type.charAt(0).toUpperCase() + p.type.slice(1);
     return /s$/.test(t) ? t : t + 's';
   }
-  // Optional artwork: if icons/<page name>.png exists (icons/wildguess.png for wildguess.html) it replaces the line icon.
+  // Optional artwork: if icons/<page name>.webp exists (icons/wildguess.webp for wildguess.html) it replaces the line icon.
   // A missing file is remembered for a few hours so the menu does not keep asking for it.
   let iconMiss = null;
   const MISS_KEY = 'tether:iconmiss:v1';
@@ -186,7 +186,7 @@
     img.alt = ''; img.decoding = 'async'; img.draggable = false;
     img.onload = () => { ico.textContent = ''; ico.appendChild(img); ico.classList.add('has-img'); };
     img.onerror = () => { miss[slug] = Date.now(); try { localStorage.setItem(MISS_KEY, JSON.stringify(miss)); } catch (e) { /* ignore */ } };
-    img.src = 'icons/' + slug + '.png';
+    img.src = 'icons/' + slug + '.webp';
   }
 
   function render(pages) {
@@ -263,7 +263,10 @@
     box-shadow:0 3px 10px rgba(0,0,0,.18);transition:transform .15s cubic-bezier(.34,1.56,.64,1)}
   .tp-tile:active .tp-ico{transform:scale(.92)}
   .tp-tile .tp-ico svg{width:46%;height:46%}
-  .tp-tile .tp-ico img{width:100%;height:100%;object-fit:cover;display:block}
+  .tp-tile .tp-ico img{width:100%;height:100%;object-fit:contain;display:block;-webkit-user-drag:none}
+  /* artwork stands on its own: no tile behind it, a thin light edge so dark drawings stay readable on dark themes */
+  .tp-tile .tp-ico.has-img{max-width:72px;background:none;border:0;box-shadow:none;overflow:visible}
+  .tp-tile .tp-ico.has-img img{filter:drop-shadow(0 0 1px rgb(255 255 255/.9)) drop-shadow(0 2px 3px rgb(0 0 0/.25))}
   .tp-tile .tp-lb{max-width:100%;font-size:11.5px;font-weight:600;line-height:1.15;text-align:center;overflow:hidden;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .tp-ov{position:fixed;inset:0;z-index:5000;visibility:hidden;pointer-events:none;--tp-paper:#fff4e6;--tp-ink:#3b2a45}

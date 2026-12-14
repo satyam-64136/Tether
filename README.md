@@ -192,7 +192,7 @@ Tether/
 ├── tictactoe.html  dotsandboxes.html  bingo.html
 ├── photobooth.html             # Photo Booth
 ├── retrocam.html               # Retro Cam
-├── icons/                      # Optional artwork: icons/<page name>.png for the menu, plus app icon sizes
+├── icons/                      # Page artwork (<page name>.webp, about 10 KB each) and app icon sizes
 ├── tools/make_icons.py         # Turns generated pictures into every icon size (icons/src/ in, icons/ out)
 ├── booth-lens.js               # WebGL lenses and animated overlays
 ├── photobooth_policies.sql     # Storage and message permissions for "send to chat"
