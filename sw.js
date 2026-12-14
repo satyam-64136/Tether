@@ -1,4 +1,4 @@
-const CACHE = 'us-v16';
+const CACHE = 'us-v17';
 // Where the app lives, worked out from this file's own address instead of being typed in:
 //   https://you.github.io/Tether/sw.js  ->  BASE = '/Tether'   (a project page)
 //   https://tether.example.com/sw.js    ->  BASE = ''          (the site root, e.g. a custom domain)
@@ -179,7 +179,7 @@ self.addEventListener('push', e => {
       await self.registration.showNotification('💌 ' + (data.from||'Tether'), {
         body: 'thinking of you',
         icon:  `${BASE}/icon.png`,
-        badge: `${BASE}/icon.png`,
+        badge: `${BASE}/icons/badge-96.png`,
         tag: 'us-ring',
         renotify: true,
         vibrate: [300,100,300,100,300,100,300],
@@ -202,7 +202,7 @@ self.addEventListener('push', e => {
     return self.registration.showNotification(data.title || 'Tether', {
       body: data.body || '…',
       icon:  `${BASE}/icon.png`,
-      badge: `${BASE}/icon.png`,
+      badge: `${BASE}/icons/badge-96.png`,
       tag: 'us-message',
       renotify: true,
       vibrate: [200, 100, 200],
@@ -230,7 +230,7 @@ self.addEventListener('message', e => {
         return self.registration.showNotification(e.data.title || 'Tether', {
           body: e.data.body || '…',
           icon:  `${BASE}/icon.png`,
-          badge: `${BASE}/icon.png`,
+          badge: `${BASE}/icons/badge-96.png`,
           tag: 'us-message',
           renotify: true,
           vibrate: [200, 100, 200],

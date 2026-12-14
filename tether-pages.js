@@ -171,6 +171,24 @@
     const t = p.type.charAt(0).toUpperCase() + p.type.slice(1);
     return /s$/.test(t) ? t : t + 's';
   }
+  // Optional artwork: if icons/<page name>.png exists (icons/wildguess.png for wildguess.html) it replaces the line icon.
+  // A missing file is remembered for a few hours so the menu does not keep asking for it.
+  let iconMiss = null;
+  const MISS_KEY = 'tether:iconmiss:v1';
+  function missMap() {
+    if (!iconMiss) { try { iconMiss = JSON.parse(localStorage.getItem(MISS_KEY) || '{}'); } catch (e) { iconMiss = {}; } }
+    return iconMiss;
+  }
+  function tryImageIcon(slug, ico) {
+    const miss = missMap();
+    if (miss[slug] && Date.now() - miss[slug] < 6 * 3600 * 1000) return;
+    const img = new Image();
+    img.alt = ''; img.decoding = 'async'; img.draggable = false;
+    img.onload = () => { ico.textContent = ''; ico.appendChild(img); ico.classList.add('has-img'); };
+    img.onerror = () => { miss[slug] = Date.now(); try { localStorage.setItem(MISS_KEY, JSON.stringify(miss)); } catch (e) { /* ignore */ } };
+    img.src = 'icons/' + slug + '.png';
+  }
+
   function render(pages) {
     current = pages;
     const host = mountSel && document.querySelector(mountSel);
@@ -197,12 +215,11 @@
         b.setAttribute('aria-label', (verb ? verb + ' ' : '') + p.title + (p.blurb ? '. ' + p.blurb : ''));
         if (p.blurb) b.title = p.blurb;
         const ico = document.createElement('span'); ico.className = 'tp-ico'; ico.innerHTML = iconSvg(p.icon);
-        const txt = document.createElement('span'); txt.className = 'tp-txt';
-        const name = document.createElement('b'); name.textContent = p.title; txt.appendChild(name);
-        if (p.blurb) { const s = document.createElement('small'); s.textContent = p.blurb; txt.appendChild(s); }
-        b.append(ico, txt);
+        const lb = document.createElement('b'); lb.className = 'tp-lb'; lb.textContent = p.title;
+        b.append(ico, lb);
         b.addEventListener('click', () => open(p.file, p.title));
         grid.appendChild(b);
+        tryImageIcon(p.file.replace(/\.html?$/i, ''), ico);
       });
       sec.appendChild(grid);
       host.appendChild(sec);
@@ -238,17 +255,17 @@
   /* ───────────── overlay ───────────── */
   const css = document.createElement('style');
   css.textContent = `
-  .tp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .tp-tile{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 10px;border-radius:14px;cursor:pointer;text-align:left;
-    background:linear-gradient(135deg,rgba(255,111,168,.12),rgba(155,127,255,.12));border:1px solid rgba(155,127,255,.26);
-    color:var(--text);font-family:'Geist',sans-serif;-webkit-tap-highlight-color:transparent;
-    transition:transform .15s cubic-bezier(.34,1.56,.64,1),background .15s}
-  .tp-tile:active{transform:scale(.96);background:linear-gradient(135deg,rgba(255,111,168,.22),rgba(155,127,255,.22))}
-  .tp-tile .tp-ico{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:10px;background:rgba(var(--accent-rgb),.14);color:var(--accent)}
-  .tp-tile .tp-ico svg{width:18px;height:18px}
-  .tp-tile .tp-txt{display:flex;flex-direction:column;min-width:0;line-height:1.2}
-  .tp-tile .tp-txt b{font-size:12.5px;font-weight:600;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-  .tp-tile .tp-txt small{font-size:10.5px;font-weight:500;color:var(--text2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;padding:2px 0}
+  .tp-tile{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:0;background:none;border:0;cursor:pointer;
+    color:var(--text);font-family:'Geist',sans-serif;-webkit-tap-highlight-color:transparent}
+  .tp-tile .tp-ico{display:grid;place-items:center;width:100%;max-width:68px;aspect-ratio:1;border-radius:20px;overflow:hidden;color:var(--accent);
+    background:linear-gradient(145deg,rgba(255,111,168,.20),rgba(155,127,255,.20));border:1px solid rgba(155,127,255,.30);
+    box-shadow:0 3px 10px rgba(0,0,0,.18);transition:transform .15s cubic-bezier(.34,1.56,.64,1)}
+  .tp-tile:active .tp-ico{transform:scale(.92)}
+  .tp-tile .tp-ico svg{width:46%;height:46%}
+  .tp-tile .tp-ico img{width:100%;height:100%;object-fit:cover;display:block}
+  .tp-tile .tp-lb{max-width:100%;font-size:11.5px;font-weight:600;line-height:1.15;text-align:center;overflow:hidden;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .tp-ov{position:fixed;inset:0;z-index:5000;visibility:hidden;pointer-events:none;--tp-paper:#fff4e6;--tp-ink:#3b2a45}
   .tp-ov.dark{--tp-paper:#241a2d;--tp-ink:#fff1e4}
   .tp-ov.on{visibility:visible;pointer-events:auto}

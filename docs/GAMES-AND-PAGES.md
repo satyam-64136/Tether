@@ -48,7 +48,9 @@ If `pages.json` is missing, `tether-pages.js` falls back, in order, to asking Gi
 
 ### How the menu looks
 
-The options menu lists pages as a two-column grid of compact tiles, one grid for Games and one for Extras. A tile is a small icon, the page title (up to two lines) and the one-line blurb. That keeps eight or more pages to about four rows instead of a long scrolling list. The look lives in `tether-pages.js` (the `tp-grid` and `tp-tile` styles), so it applies to every page the menu discovers.
+The options menu lists pages like a phone home screen: a three-column grid of rounded icon tiles with the page name underneath, one grid for Games and one for Extras. Eight pages take three short rows instead of a long scrolling list. The blurb is not shown on the tile but stays as its tooltip and screen-reader label. The look lives in `tether-pages.js` (the `tp-grid` and `tp-tile` styles), so it applies to every page the menu discovers.
+
+**Artwork.** A tile shows the page's line icon until a picture exists. If `icons/<page name>.png` is present (for example `icons/wildguess.png` for `wildguess.html`) it replaces the line icon, one page at a time. A missing picture is remembered for a few hours so the menu does not keep asking for it. How to make the pictures is in [ICON-PROMPTS.md](ICON-PROMPTS.md).
 
 ### Opening and closing
 
