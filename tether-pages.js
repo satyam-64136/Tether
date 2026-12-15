@@ -174,19 +174,20 @@
   // Optional artwork: if icons/<page name>.webp exists (icons/wildguess.webp for wildguess.html) it replaces the line icon.
   // A missing file is remembered for a few hours so the menu does not keep asking for it.
   let iconMiss = null;
-  const MISS_KEY = 'tether:iconmiss:v1';
+  const MISS_KEY = 'tether:iconmiss:v2';      // v2: the older list only knew about .png pictures and would keep hiding the .webp ones
+  const ART_V = '18';                          // change when a picture changes, so phones fetch the new file
   function missMap() {
     if (!iconMiss) { try { iconMiss = JSON.parse(localStorage.getItem(MISS_KEY) || '{}'); } catch (e) { iconMiss = {}; } }
     return iconMiss;
   }
   function tryImageIcon(slug, ico) {
     const miss = missMap();
-    if (miss[slug] && Date.now() - miss[slug] < 6 * 3600 * 1000) return;
+    if (miss[slug] && Date.now() - miss[slug] < 30 * 60 * 1000) return;
     const img = new Image();
     img.alt = ''; img.decoding = 'async'; img.draggable = false;
     img.onload = () => { ico.textContent = ''; ico.appendChild(img); ico.classList.add('has-img'); };
     img.onerror = () => { miss[slug] = Date.now(); try { localStorage.setItem(MISS_KEY, JSON.stringify(miss)); } catch (e) { /* ignore */ } };
-    img.src = 'icons/' + slug + '.webp';
+    img.src = 'icons/' + slug + '.webp?v=' + ART_V;
   }
 
   function render(pages) {
@@ -258,15 +259,15 @@
   .tp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;padding:2px 0}
   .tp-tile{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:0;background:none;border:0;cursor:pointer;
     color:var(--text);font-family:'Geist',sans-serif;-webkit-tap-highlight-color:transparent}
+  /* every colour here comes from the active theme, so the tiles recolour the moment the theme is changed */
   .tp-tile .tp-ico{display:grid;place-items:center;width:100%;max-width:68px;aspect-ratio:1;border-radius:20px;overflow:hidden;color:var(--accent);
-    background:linear-gradient(145deg,rgba(255,111,168,.20),rgba(155,127,255,.20));border:1px solid rgba(155,127,255,.30);
-    box-shadow:0 3px 10px rgba(0,0,0,.18);transition:transform .15s cubic-bezier(.34,1.56,.64,1)}
+    background:linear-gradient(145deg,rgba(var(--accent-rgb),.20),rgba(var(--accent-rgb),.07));border:1px solid var(--border2);
+    box-shadow:0 3px 10px rgba(0,0,0,.14);transition:transform .15s cubic-bezier(.34,1.56,.64,1)}
   .tp-tile:active .tp-ico{transform:scale(.92)}
   .tp-tile .tp-ico svg{width:46%;height:46%}
-  .tp-tile .tp-ico img{width:100%;height:100%;object-fit:contain;display:block;-webkit-user-drag:none}
-  /* artwork stands on its own: no tile behind it, a thin light edge so dark drawings stay readable on dark themes */
-  .tp-tile .tp-ico.has-img{max-width:72px;background:none;border:0;box-shadow:none;overflow:visible}
-  .tp-tile .tp-ico.has-img img{filter:drop-shadow(0 0 1px rgb(255 255 255/.9)) drop-shadow(0 2px 3px rgb(0 0 0/.25))}
+  .tp-tile .tp-ico.has-img{padding:8%;background:linear-gradient(145deg,rgba(var(--accent-rgb),.16),var(--glass2))}
+  .tp-tile .tp-ico img{width:100%;height:100%;object-fit:contain;display:block;-webkit-user-drag:none;
+    filter:drop-shadow(0 0 1px rgba(255,255,255,.85)) drop-shadow(0 2px 3px rgba(0,0,0,.25))}
   .tp-tile .tp-lb{max-width:100%;font-size:11.5px;font-weight:600;line-height:1.15;text-align:center;overflow:hidden;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .tp-ov{position:fixed;inset:0;z-index:5000;visibility:hidden;pointer-events:none;--tp-paper:#fff4e6;--tp-ink:#3b2a45}

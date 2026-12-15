@@ -1,4 +1,4 @@
-const CACHE = 'us-v18';
+const CACHE = 'us-v19';
 // Where the app lives, worked out from this file's own address instead of being typed in:
 //   https://you.github.io/Tether/sw.js  ->  BASE = '/Tether'   (a project page)
 //   https://tether.example.com/sw.js    ->  BASE = ''          (the site root, e.g. a custom domain)
@@ -142,7 +142,9 @@ async function shellFetch(e){
   const cached = await cache.match(key);
   const isCdn = CDN_HOSTS.includes(url.hostname);
 
-  const refresh = (isCdn ? fetch(req.url, { mode:'cors', credentials:'omit' }).catch(() => fetch(req)) : fetch(req))
+  // the background refresh asks the server whether the file changed (not the browser's own 10-minute copy), so a fresh upload shows up at once
+  const refresh = (isCdn ? fetch(req.url, { mode:'cors', credentials:'omit' }).catch(() => fetch(req))
+                         : (req.mode === 'navigate' ? fetch(req) : fetch(req, { cache:'no-cache' })))
     .then(res => {
       if(res && (res.ok || res.type === 'opaque') && !res.redirected){
         // a changed main page means a new version was published: let the open page know
