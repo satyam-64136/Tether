@@ -1,4 +1,4 @@
-const CACHE = 'us-v19';
+const CACHE = 'us-v20';
 // Where the app lives, worked out from this file's own address instead of being typed in:
 //   https://you.github.io/Tether/sw.js  ->  BASE = '/Tether'   (a project page)
 //   https://tether.example.com/sw.js    ->  BASE = ''          (the site root, e.g. a custom domain)

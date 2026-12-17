@@ -11,7 +11,8 @@ Everything here is written from the code itself. Diagrams are [Mermaid](https://
 | 3 | [DATA-MODEL.md](DATA-MODEL.md) | Every table, server function, realtime channel, storage bucket and on-device key |
 | 4 | [GAMES-AND-PAGES.md](GAMES-AND-PAGES.md) | The auto-menu page system, the shared game framework, each game, the Photo Booth |
 | 5 | [PERFORMANCE.md](PERFORMANCE.md) | The opening animation, device tiers, the service worker strategy, how updates reach phones |
-| 6 | [ICON-PROMPTS.md](ICON-PROMPTS.md) | Image-generator prompts for the app icon and every menu icon, and the script that makes all the sizes |
+| 6 | [MENU.md](MENU.md) | The slide-out menu: layout, tabs, how to add an item |
+| 7 | [ICON-PROMPTS.md](ICON-PROMPTS.md) | Image-generator prompts for the app icon and every menu icon, and the script that makes all the sizes |
 
 ## The app in one picture
 

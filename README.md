@@ -51,7 +51,7 @@ Open the link, tap **Add to Home Screen**, and it installs as a full-screen app 
 - **Shared wallpaper**: upload once and both phones update.
 
 ### Games, Photo Booth and Retro Cam
-The options menu shows them like a phone home screen: a three-column grid of icon tiles, Games first, then Extras. Each tile can carry its own artwork (see [the icon prompts](docs/ICON-PROMPTS.md)). Every page opens on top of the chat in a slide-up sheet, so the chat never unloads or reconnects. Game moves go through server-side functions, not straight into tables (see [Games and pages](docs/GAMES-AND-PAGES.md)).
+The slide-out menu has three tabs (Apps, Look, Account) under a profile header. Apps opens on Quick launch (Photo Booth, Retro Cam) and the games grid, each with its own artwork. See [the menu guide](docs/MENU.md).
 
 | | |
 |---|---|
@@ -152,6 +152,7 @@ The full set of diagrams is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and 
 | [docs/DATA-MODEL.md](docs/DATA-MODEL.md) | Tables, RPC functions, realtime channels, storage, on-device storage |
 | [docs/GAMES-AND-PAGES.md](docs/GAMES-AND-PAGES.md) | The page system, shared game framework, every game, the Photo Booth |
 | [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | The intro loader, device tiers, service worker strategy, update flow |
+| [docs/MENU.md](docs/MENU.md) | The slide-out menu: layout, tabs, how to add an item |
 | [docs/ICON-PROMPTS.md](docs/ICON-PROMPTS.md) | Image-generator prompts for the app icon and every menu icon |
 
 ---

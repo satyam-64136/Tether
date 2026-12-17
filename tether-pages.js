@@ -79,9 +79,9 @@
     { file: 'photobooth.html',  type: 'tool', title: 'Photo Booth',      icon: 'g-booth',   blurb: 'Film looks, live lenses & collages', order: 10, action: 'Open' },
     { file: 'retrocam.html',    type: 'tool', title: 'Retro Cam',        icon: 'film',      blurb: 'Film stocks, date stamp & instant prints', order: 15, action: 'Open' },
   ];
-  const SECTION_LABEL = { game: 'Games', tool: 'Extras' };
-  const SECTION_ORDER = ['game', 'tool'];
-  const CACHE_KEY = 'tether:pages:v4';   // bumped: new menu layout and the Retro Cam entry
+  const SECTION_LABEL = { game: 'Games', tool: 'Quick launch' };
+  const SECTION_ORDER = ['tool', 'game'];       // quick launch first, then the games
+  const CACHE_KEY = 'tether:pages:v5';   // bumped: new menu layout
   const TTL_MS = 6 * 60 * 60 * 1000;
   const SHARED_ASSETS = ['games.css', 'games-ui.js', 'games-live.js'];
 
@@ -208,16 +208,24 @@
     for (const k of keys) {
       const sec = document.createElement('div');
       const ttl = document.createElement('div'); ttl.className = 'msec-ttl'; ttl.textContent = k; sec.appendChild(ttl);
-      const grid = document.createElement('div'); grid.className = 'tp-grid';
+      const featured = groups.get(k).type === 'tool';          // tools get big tiles, games a compact grid
+      const grid = document.createElement('div'); grid.className = 'tp-grid' + (featured ? ' feat' : '');
       groups.get(k).items.forEach((p) => {
         const b = document.createElement('button');
-        b.type = 'button'; b.className = 'tp-tile'; b.dataset.file = p.file;
+        b.type = 'button'; b.className = featured ? 'tp-feat' : 'tp-tile'; b.dataset.file = p.file;
         const verb = p.action !== undefined && p.action !== '' ? p.action : (p.type === 'game' ? 'Play' : '');
         b.setAttribute('aria-label', (verb ? verb + ' ' : '') + p.title + (p.blurb ? '. ' + p.blurb : ''));
         if (p.blurb) b.title = p.blurb;
-        const ico = document.createElement('span'); ico.className = 'tp-ico'; ico.innerHTML = iconSvg(p.icon);
-        const lb = document.createElement('b'); lb.className = 'tp-lb'; lb.textContent = p.title;
-        b.append(ico, lb);
+        const ico = document.createElement('span'); ico.className = featured ? 'tp-art' : 'tp-ico'; ico.innerHTML = iconSvg(p.icon);
+        if (featured) {
+          const ft = document.createElement('span'); ft.className = 'tp-ft';
+          const name = document.createElement('b'); name.textContent = p.title; ft.appendChild(name);
+          if (p.blurb) { const sm = document.createElement('small'); sm.textContent = p.blurb; ft.appendChild(sm); }
+          b.append(ico, ft);
+        } else {
+          const lb = document.createElement('b'); lb.className = 'tp-lb'; lb.textContent = p.title;
+          b.append(ico, lb);
+        }
         b.addEventListener('click', () => open(p.file, p.title));
         grid.appendChild(b);
         tryImageIcon(p.file.replace(/\.html?$/i, ''), ico);
@@ -265,9 +273,25 @@
     box-shadow:0 3px 10px rgba(0,0,0,.14);transition:transform .15s cubic-bezier(.34,1.56,.64,1)}
   .tp-tile:active .tp-ico{transform:scale(.92)}
   .tp-tile .tp-ico svg{width:46%;height:46%}
-  .tp-tile .tp-ico.has-img{padding:8%;background:linear-gradient(145deg,rgba(var(--accent-rgb),.16),var(--glass2))}
+  /* artwork sits on a light tile tinted by the theme, so dark drawings (Scribble, Tic Tac Toe) stay readable on dark themes too */
+  .tp-tile .tp-ico.has-img{padding:8%;background:linear-gradient(145deg,rgba(var(--accent-rgb),.18),rgba(var(--accent-rgb),.06)),#fff}
   .tp-tile .tp-ico img{width:100%;height:100%;object-fit:contain;display:block;-webkit-user-drag:none;
     filter:drop-shadow(0 0 1px rgba(255,255,255,.85)) drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+  .tp-grid.feat{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .tp-feat{display:flex;flex-direction:column;gap:8px;min-width:0;padding:8px;border-radius:22px;text-align:left;cursor:pointer;
+    border:1px solid var(--border2);background:linear-gradient(160deg,var(--glass2),var(--glass));
+    box-shadow:0 8px 24px var(--shadow),inset 0 1px 0 rgba(255,255,255,.35);color:var(--text);font-family:'Geist',sans-serif;
+    -webkit-tap-highlight-color:transparent;transition:transform .15s cubic-bezier(.34,1.56,.64,1)}
+  .tp-feat:active{transform:scale(.97)}
+  .tp-art{display:grid;place-items:center;height:92px;border-radius:16px;overflow:hidden;color:var(--accent);
+    background:linear-gradient(145deg,rgba(var(--accent-rgb),.22),rgba(var(--accent-rgb),.06))}
+  .tp-art svg{width:34px;height:34px}
+  .tp-art.has-img{padding:8px}
+  .tp-art img{height:100%;width:auto;max-width:100%;object-fit:contain;display:block;-webkit-user-drag:none;
+    filter:drop-shadow(0 0 1px rgba(255,255,255,.85)) drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+  .tp-ft{display:flex;flex-direction:column;gap:1px;padding:0 4px 3px;min-width:0}
+  .tp-ft b{font-size:13.5px;font-weight:600;line-height:1.2}
+  .tp-ft small{font-size:11px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tp-tile .tp-lb{max-width:100%;font-size:11.5px;font-weight:600;line-height:1.15;text-align:center;overflow:hidden;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .tp-ov{position:fixed;inset:0;z-index:5000;visibility:hidden;pointer-events:none;--tp-paper:#fff4e6;--tp-ink:#3b2a45}
